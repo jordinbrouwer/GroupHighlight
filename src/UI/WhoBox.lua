@@ -1,4 +1,3 @@
--- The box "Who gets an arrow": Off, Party or Party + Raid, and above yourself and your target.
 local GH = GroupHighlight
 local UI = GH.UI
 local L = GH.Loc
@@ -36,7 +35,6 @@ function UI.BuildWhoBox(parent)
   return box
 end
 
--- Shows the settings in the box.
 function UI.SyncWhoBox(options)
   modeSegment.SetSelected(options.Mode)
   selfCheck:SetChecked(options.ShowSelf == true)

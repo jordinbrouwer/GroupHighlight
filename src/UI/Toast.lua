@@ -1,12 +1,10 @@
--- Toasts: messages at the top of the screen. A band with the logo and name, the text, and a bar that runs out.
--- Click to close; the bar waits while the mouse is over it. GH.ShowToast(text)
 local GH = GroupHighlight
 local UI = GH.UI
 local THEME = UI.THEME
 
 local WIDTH, PAD, HEADER_H, BAR_H = 290, 10, 24, 3
-local GAP = 6                -- between two toasts
-local TOP_OFFSET = 140       -- from the top of the screen
+local GAP = 6
+local TOP_OFFSET = 140
 local MAX_TOASTS = 4
 local SECONDS = 5
 

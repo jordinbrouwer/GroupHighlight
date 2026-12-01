@@ -1,4 +1,3 @@
--- Settings > AddOns > GroupHighlight: a short page with the icon, the description and a button for the editor.
 local GH = GroupHighlight
 local L = GH.Loc
 local UI = GH.UI

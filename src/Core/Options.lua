@@ -1,4 +1,3 @@
--- The settings: their defaults, changing them, and tidying the saved file when the addon loads.
 local GH = GroupHighlight
 local GetOptions = GH.GetOptions
 
@@ -12,16 +11,16 @@ GH.Defaults = {
   Filled = true,
   ChevronCount = 2,
   ChevronFade = true,
+  DrawingId = nil,
   MemberColors = {},
-  MemberShapes = {},   -- name -> their own look (the LOOK_KEYS); a name without one follows Look
+  MemberShapes = {},
   ArrowSize = 32,
   Lift = 1,
 }
 
--- The settings of each section of the window, so a section can be reset on its own.
 GH.Sections = {
   who = { "Mode", "ShowSelf", "ShowTarget" },
-  look = { "Shape", "Filled", "ChevronCount", "ChevronFade", "ArrowSize", "Lift" },
+  look = { "Shape", "Filled", "ChevronCount", "ChevronFade", "DrawingId", "ArrowSize", "Lift" },
   members = { "MemberColors", "MemberShapes" },
 }
 
@@ -34,7 +33,6 @@ local function CopyValue(value)
   return copy
 end
 
--- "off", "party" or "raid".
 GH.GetMode = function()
   local options = GetOptions()
   return options and options.Mode or "off"
@@ -47,11 +45,20 @@ GH.IsValidMode = function(mode)
   return false
 end
 
--- Tells the window and the arrows that something changed.
-local function NotifyChanged(key)
-  if GH.RefreshWindow then GH.RefreshWindow(key) end
+local refreshPending = false
+local function Refresh()
+  refreshPending = false
+  if GH.RefreshWindow then GH.RefreshWindow() end
   if GH.Highlight_Refresh then GH.Highlight_Refresh() end
 end
+local function NotifyChanged()
+  if not C_Timer then return Refresh() end
+  if refreshPending then return end
+  refreshPending = true
+  C_Timer.After(0, Refresh)
+end
+GH.NotifyChanged = NotifyChanged
+GH.RequestRefresh = NotifyChanged
 
 GH.SetOption = function(key, value)
   local options = GetOptions()
@@ -64,13 +71,11 @@ end
 GH.SetMode = function(mode)
   if not GH.IsValidMode(mode) then return false end
   local options = GetOptions()
-  -- Remember the mode that is being switched off, so it can come back later.
   if options and mode == "off" and options.Mode ~= "off" then options.LastMode = options.Mode end
   GH.SetOption("Mode", mode)
   return true
 end
 
--- Key binding: Off when it is on, and back to the mode it had before (not the default) when it is off.
 GH.ToggleEnabled = function()
   local options = GetOptions()
   if not options then return end
@@ -88,7 +93,6 @@ GH.ToggleEnabled = function()
   GH.ShowToast(L("toggle_message"):format(L("mode_" .. mode)))
 end
 
--- name is the unit's full name; passing no color resets it to the class color.
 GH.SetMemberColor = function(name, r, g, b)
   local options = GetOptions()
   if not options or not name then return end
@@ -97,15 +101,21 @@ GH.SetMemberColor = function(name, r, g, b)
   NotifyChanged("MemberColors")
 end
 
--- The settings of a look: in the options (Look) and in a member's own look.
-GH.LOOK_KEYS = { "Shape", "Filled", "ChevronCount", "ChevronFade", "ArrowSize", "Lift" }
-
-local function SameLook(a, b)
-  return GH.GetLookTexture(a) == GH.GetLookTexture(b) and a.ArrowSize == b.ArrowSize and a.Lift == b.Lift
+local function SanitizeDrawingId(look)
+  look.Drawing = nil
+  if look.DrawingId ~= nil and not GH.GetDrawing(look.DrawingId) then look.DrawingId = nil end
+  if look.Shape ~= "drawing" or look.DrawingId ~= nil then return end
+  local first = GH.GetDrawingIds()[1]
+  if first then look.DrawingId = first else look.Shape = GH.Defaults.Shape end
 end
 
--- name is the unit's full name; look holds the LOOK_KEYS. Passing no look, or one that looks the same as Look,
--- goes back to following Look. exact stores the look as it is (undo puts back what was there).
+GH.LOOK_KEYS = { "Shape", "Filled", "ChevronCount", "ChevronFade", "DrawingId", "ArrowSize", "Lift" }
+
+local function SameLook(a, b)
+  return GH.GetLookTexture(a) == GH.GetLookTexture(b) and (a.Shape ~= "drawing" or a.DrawingId == b.DrawingId)
+    and a.ArrowSize == b.ArrowSize and a.Lift == b.Lift
+end
+
 GH.SetMemberShape = function(name, look, exact)
   local options = GetOptions()
   if not options or not name then return end
@@ -114,13 +124,13 @@ GH.SetMemberShape = function(name, look, exact)
   if look then
     copy = {}
     for _, key in ipairs(GH.LOOK_KEYS) do copy[key] = look[key] end
+    SanitizeDrawingId(copy)
   end
   options.MemberShapes = options.MemberShapes or {}
   options.MemberShapes[name] = copy
   NotifyChanged("MemberShapes")
 end
 
--- Puts only the settings of one section ("who", "look" or "members") back to their defaults.
 GH.ResetSection = function(section)
   local options = GetOptions()
   local keys = GH.Sections[section]
@@ -129,14 +139,15 @@ GH.ResetSection = function(section)
     options[key] = CopyValue(GH.Defaults[key])
   end
   if section == "who" then options.LastMode = nil end
+  if section == "members" then
+    if GH.CloseColorPicker then GH.CloseColorPicker(true) end
+    if GH.CloseShapePicker then GH.CloseShapePicker(true) end
+  end
   NotifyChanged("Defaults")
 end
 
----------------------------------------------------------------- the saved file
--- DB_VERSION goes up when settings are renamed or removed; the steps run once.
 local DB_VERSION = 3
 
--- Older versions had one Style setting; it is split into a shape and its options.
 local function MigrateStyle(options)
   local style = options.Style
   if style == nil then return end
@@ -155,7 +166,6 @@ local function MigrateStyle(options)
   end
 end
 
--- TriangleFilled became Filled when more shapes got an outline version.
 local function MigrateFilled(options)
   if options.TriangleFilled == nil then return end
   if options.Filled == nil then options.Filled = options.TriangleFilled end
@@ -169,19 +179,46 @@ local function Migrate(options)
   options.DbVersion = DB_VERSION
 end
 
--- Puts a value back to its default when it is not something the addon can use.
+local function SanitizeDrawings(options)
+  if type(options.Drawings) ~= "table" then options.Drawings = {} end
+  for id, drawing in pairs(options.Drawings) do
+    if type(id) ~= "number" or not GH.IsValidDrawing(drawing) then options.Drawings[id] = nil end
+  end
+  if type(options.NextDrawingId) ~= "number" then options.NextDrawingId = 1 end
+  options.RecentDrawColors = nil
+  SanitizeDrawingId(options)
+end
+
+local function SaneLift(lift, fallback)
+  if type(lift) ~= "number" then return fallback end
+  return math.max(1, math.min(50, math.floor(lift + 0.5)))
+end
+
+local function SanitizeColors(options)
+  if type(options.MemberColors) ~= "table" then options.MemberColors = {} end
+  for name, color in pairs(options.MemberColors) do
+    if type(name) ~= "string" or type(color) ~= "table" or type(color.r) ~= "number" or type(color.g) ~= "number"
+      or type(color.b) ~= "number" then
+      options.MemberColors[name] = nil
+    end
+  end
+end
+
 local function Sanitize(options)
   local defaults = GH.Defaults
   if not GH.ShapeInfo[options.Shape] then options.Shape = defaults.Shape end
-  if options.Lift == nil or options.Lift < 1 or options.Lift > 60 then options.Lift = defaults.Lift end
+  options.Lift = SaneLift(options.Lift, defaults.Lift)
+  SanitizeColors(options)
   if type(options.ArrowSize) ~= "number" then options.ArrowSize = defaults.ArrowSize end
+  SanitizeDrawings(options)
   if type(options.MemberShapes) ~= "table" then options.MemberShapes = {} end
   for name, look in pairs(options.MemberShapes) do
-    if type(look) ~= "table" or not GH.ShapeInfo[look.Shape] then
+    if type(name) ~= "string" or type(look) ~= "table" or not GH.ShapeInfo[look.Shape] then
       options.MemberShapes[name] = nil
     else
       if type(look.ArrowSize) ~= "number" then look.ArrowSize = options.ArrowSize end
-      if type(look.Lift) ~= "number" or look.Lift < 1 or look.Lift > 60 then look.Lift = options.Lift end
+      look.Lift = SaneLift(look.Lift, options.Lift)
+      SanitizeDrawingId(look)
     end
   end
   local count = options.ChevronCount
@@ -194,9 +231,36 @@ GH.On("ADDON_LOADED", function(addonName)
   GroupHighlightDB = GroupHighlightDB or {}
   local options = GroupHighlightDB
   Migrate(options)
+  GH.SeedDrawings(options)
   for key, value in pairs(GH.Defaults) do
     if options[key] == nil then options[key] = CopyValue(value) end
   end
   Sanitize(options)
   if GH.Highlight_Refresh then GH.Highlight_Refresh() end
+end)
+
+local function MigrateNames(options)
+  if options.NamesWithRealm then return end
+  local realm = GetNormalizedRealmName and GetNormalizedRealmName()
+  if not realm or realm == "" then return end
+  for _, list in ipairs({ options.MemberColors, options.MemberShapes }) do
+    local renamed = {}
+    for name, value in pairs(list) do
+      if not name:find("-", 1, true) then renamed[name] = value end
+    end
+    for name, value in pairs(renamed) do
+      list[name] = nil
+      local full = name .. "-" .. realm
+      if list[full] == nil then list[full] = value end
+    end
+  end
+  options.NamesWithRealm = true
+end
+
+GH.On("PLAYER_LOGIN", function()
+  local options = GetOptions()
+  if options then
+    MigrateNames(options)
+    NotifyChanged()
+  end
 end)

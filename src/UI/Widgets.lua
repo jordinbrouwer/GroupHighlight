@@ -1,9 +1,7 @@
--- The small flat parts: window frame, header band, close cross, switch, button and colour swatch.
 local GH = GroupHighlight
 local UI = GH.UI
 local THEME = UI.THEME
 
--- A window frame: flat dark, a thin border and the blue line along the top.
 function UI.StyleWindow(frame)
   local background = frame:CreateTexture(nil, "BACKGROUND")
   background:SetAllPoints(frame)
@@ -16,7 +14,6 @@ function UI.StyleWindow(frame)
   accent:SetColorTexture(unpack(THEME.ACCENT))
 end
 
--- The dark blue header band under the blue line (3 pixels from the top of the window).
 function UI.CreateHeaderBand(parent, height)
   local bar = CreateFrame("Frame", nil, parent)
   bar:SetPoint("TOPLEFT", parent, "TOPLEFT", 1, -3)
@@ -28,7 +25,31 @@ function UI.CreateHeaderBand(parent, height)
   return bar
 end
 
--- A drawn cross: muted, bright under the mouse.
+local escapeFrames = {}
+local function CatchKeys(frame)
+  if InCombatLockdown() then return end
+  frame:EnableKeyboard(true)
+  frame:SetPropagateKeyboardInput(true)
+end
+GH.On("PLAYER_REGEN_ENABLED", function()
+  for _, frame in ipairs(escapeFrames) do
+    if frame:IsShown() then CatchKeys(frame) end
+  end
+end)
+
+function UI.CloseOnEscape(frame)
+  escapeFrames[#escapeFrames + 1] = frame
+  frame:HookScript("OnShow", CatchKeys)
+  frame:HookScript("OnHide", function(self)
+    if not InCombatLockdown() then self:EnableKeyboard(false) end
+  end)
+  frame:SetScript("OnKeyDown", function(self, key)
+    if InCombatLockdown() then return end
+    self:SetPropagateKeyboardInput(key ~= "ESCAPE")
+    if key == "ESCAPE" then self:Hide() end
+  end)
+end
+
 function UI.CreateCloseButton(parent, onClick)
   local close = CreateFrame("Button", nil, parent)
   close:SetSize(24, 22)
@@ -50,8 +71,6 @@ function UI.CreateCloseButton(parent, onClick)
   return close
 end
 
----------------------------------------------------------------- switch, button, swatch
--- A small on/off switch (a pill with a knob). Works like a CheckButton: SetChecked, GetChecked, Click.
 function UI.FlatSwitch(parent, onClick)
   local box = CreateFrame("Button", nil, parent)
   box:SetSize(26, 14)
@@ -80,7 +99,6 @@ function UI.FlatSwitch(parent, onClick)
   return box
 end
 
--- A flat button; a primary button has a blue edge and blue text.
 function UI.FlatChip(parent, text, width, primary, onClick, tooltipText)
   local button = CreateFrame("Button", nil, parent)
   button:SetSize(width, 28)
@@ -110,18 +128,34 @@ function UI.FlatChip(parent, text, width, primary, onClick, tooltipText)
   return button
 end
 
-function UI.CreateSwatch(parent, tooltipText)
+function UI.CreateIconButton(parent, size)
+  local button = CreateFrame("Button", nil, parent)
+  button:SetSize(size + 6, size + 6)
+  button.Icon = button:CreateTexture(nil, "ARTWORK")
+  button.Icon:SetSize(size, size)
+  button.Icon:SetPoint("CENTER", button, "CENTER", 0, 0)
+  function button.Paint()
+    local color = button.armed and THEME.DANGER or (button.hover and THEME.ACCENT or THEME.GREY)
+    button.Icon:SetVertexColor(color[1], color[2], color[3], 1)
+  end
+  button:SetScript("OnEnter", function() button.hover = true button.Paint() end)
+  button:SetScript("OnLeave", function() button.hover = false button.Paint() end)
+  button.Paint()
+  return button
+end
+
+function UI.CreateSwatch(parent)
   local swatch = CreateFrame("Button", nil, parent)
-  swatch:SetSize(22, 22)
-  swatch.Edge = swatch:CreateTexture(nil, "BACKGROUND")
-  swatch.Edge:SetAllPoints(swatch)
-  swatch.Edge:SetColorTexture(unpack(THEME.GREY))
+  swatch:SetSize(20, 20)
+  local background = swatch:CreateTexture(nil, "BACKGROUND")
+  background:SetAllPoints(swatch)
+  background:SetColorTexture(unpack(THEME.INSET))
+  swatch.Border = UI.AddBorder(swatch, THEME.BORDER)
   swatch.Color = swatch:CreateTexture(nil, "ARTWORK")
-  swatch.Color:SetPoint("TOPLEFT", swatch, "TOPLEFT", 2, -2)
-  swatch.Color:SetPoint("BOTTOMRIGHT", swatch, "BOTTOMRIGHT", -2, 2)
-  swatch:SetScript("OnEnter", function(self) self.Edge:SetColorTexture(unpack(THEME.ACCENT)) end)
-  swatch:SetScript("OnLeave", function(self) self.Edge:SetColorTexture(unpack(THEME.GREY)) end)
-  if tooltipText then UI.AddTooltip(swatch, tooltipText) end
+  swatch.Color:SetPoint("TOPLEFT", swatch, "TOPLEFT", 3, -3)
+  swatch.Color:SetPoint("BOTTOMRIGHT", swatch, "BOTTOMRIGHT", -3, 3)
+  swatch:SetScript("OnEnter", function(self) UI.SetBorderColor(self.Border, THEME.ACCENT) end)
+  swatch:SetScript("OnLeave", function(self) UI.SetBorderColor(self.Border, THEME.BORDER) end)
   return swatch
 end
 

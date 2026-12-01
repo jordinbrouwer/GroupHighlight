@@ -1,9 +1,7 @@
--- Our own tooltip: a dark box with a gold edge, a gold title and white text. One for the whole addon.
 local GH = GroupHighlight
 local UI = GH.UI
 local THEME = UI.THEME
 
--- UI.Tip.Show(owner, anchor, title, paragraph, ...)   anchor: "RIGHT" or "LEFT";  UI.Tip.Hide(owner)
 local Tip = {}
 UI.Tip = Tip
 do
@@ -31,7 +29,7 @@ do
     local bodyText = table.concat({ ... }, "\n")
     local hasTitle = titleText ~= nil and titleText ~= ""
     local hasBody = bodyText ~= ""
-    frame.owner = owner
+    frame.owner, Tip.owner = owner, owner
     local width, height = 0, PAD * 2
     title:SetShown(hasTitle)
     if hasTitle then
@@ -68,13 +66,11 @@ do
   function Tip.Hide(owner)
     if not owner or frame.owner == owner then
       frame:Hide()
-      frame.owner = nil
+      frame.owner, Tip.owner = nil, nil
     end
   end
 end
 
--- text and title: a string or a function that returns one (the title is optional). The tooltip hangs on `owner`
--- (default: the frame): give a row and what is in it the same owner, so it does not jump.
 function UI.AddTooltip(frame, text, title, owner)
   local function Resolve(value) if type(value) == "function" then return value() end return value end
   frame:HookScript("OnEnter", function(self)

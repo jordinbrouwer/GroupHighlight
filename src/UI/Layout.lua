@@ -1,5 +1,3 @@
--- Where the boxes go and how high the window is. Wide enough: two columns of boxes; narrower: one column.
--- The window is never taller than its content.
 local GH = GroupHighlight
 local UI = GH.UI
 local GetOptions = GH.GetOptions
@@ -7,14 +5,12 @@ local LAYOUT = UI.LAYOUT
 local S = UI.state
 local BOX_GAP = LAYOUT.BOX_GAP
 
--- Puts a box at (x, y) of the content and gives back the y under it.
 local function Place(box, x, y)
   box:ClearAllPoints()
   box:SetPoint("TOPLEFT", S.content, "TOPLEFT", x, y)
   return y - box:GetHeight() - BOX_GAP
 end
 
--- Places the boxes; gives back the height of the content.
 local function PlaceBoxes(width)
   local boxes = S.boxes
   local x1 = LAYOUT.OUTER
@@ -31,7 +27,6 @@ local function PlaceBoxes(width)
   return -endY - BOX_GAP + LAYOUT.TOP
 end
 
--- The height and the limits of the window: never taller than its content needs.
 local function FitWindow(contentHeight, stripHeight)
   local window = S.window
   local fit = math.floor(math.min(UIParent:GetHeight(), LAYOUT.HEADER + contentHeight + stripHeight + 1) + 0.5)

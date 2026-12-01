@@ -1,10 +1,7 @@
--- A thin scroll bar: a track and a thumb you can drag. It hides when everything fits.
 local GH = GroupHighlight
 local UI = GH.UI
 local THEME = UI.THEME
 
--- Puts the bar on the right edge of `scroll` (`inset` pixels in: negative is inside), as a part of `parent`.
--- Gives back the function that updates the bar.
 function UI.CreateScrollBar(parent, scroll, inset)
   local track = CreateFrame("Frame", nil, parent)
   track:SetWidth(3)
@@ -23,7 +20,6 @@ function UI.CreateScrollBar(parent, scroll, inset)
     scroll:UpdateScrollChildRect()
     local range = scroll:GetVerticalScrollRange()
     local trackHeight = track:GetHeight()
-    -- taller window or shorter content while scrolled down: go back up as far as needed
     if scroll:GetVerticalScroll() > (range or 0) then scroll:SetVerticalScroll(math.max(0, range or 0)) end
     if not range or range < 1 or not trackHeight or trackHeight <= 0 then
       scroll:SetVerticalScroll(0)

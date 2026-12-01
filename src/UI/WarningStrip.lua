@@ -1,13 +1,10 @@
--- The amber band along the bottom (where the footer hint is in ARC): where the arrows do not work. As high as its text needs (it wraps when narrow).
 local GH = GroupHighlight
 local UI = GH.UI
 local L = GH.Loc
 local LAYOUT = UI.LAYOUT
 local S = UI.state
 
-local AMBER = { 1, 0.65, 0.1, 1 }
-local BACKGROUND = { 0.23, 0.16, 0.03, 1 }
-local TEXT_COLOR = { 1, 0.85, 0.6, 1 }
+local AMBER, BACKGROUND, TEXT_COLOR = UI.THEME.AMBER, UI.THEME.AMBER_BG, UI.THEME.AMBER_TEXT
 
 function UI.BuildWarningStrip(window)
   local strip = CreateFrame("Frame", nil, window)
@@ -23,8 +20,8 @@ function UI.BuildWarningStrip(window)
   line:SetPoint("TOPRIGHT", strip, "TOPRIGHT", 0, 0)
   UI.OnePixel(line, true)
   local text = strip:CreateFontString(nil, "OVERLAY", "GroupHighlightFontHighlightSmall")
-  text:SetPoint("LEFT", strip, "LEFT", 10, 0)   -- the same 10 as the hint in ARC
-  text:SetPoint("RIGHT", strip, "RIGHT", -24, 0)   -- the text wraps inside the window, clear of the resize grip
+  text:SetPoint("LEFT", strip, "LEFT", 10, 0)
+  text:SetPoint("RIGHT", strip, "RIGHT", -24, 0)
   text:SetJustifyH("LEFT")
   text:SetTextColor(unpack(TEXT_COLOR))
   text:SetText(L("instance_banner"))
@@ -33,7 +30,6 @@ function UI.BuildWarningStrip(window)
   return strip
 end
 
--- Makes the strip as high as its text needs. Gives back its height.
 function UI.FitStrip()
   local strip = S.strip
   local height = math.max(LAYOUT.FOOTER, math.ceil(strip.Text:GetStringHeight()) + 12)
