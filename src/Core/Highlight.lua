@@ -1,4 +1,3 @@
--- The arrows: which units get one, where it sits and its picture. They hang on nameplates; yours sits at the screen centre.
 local GH = GroupHighlight
 local GetOptions = GH.GetOptions
 local Safe, IsTrue, GetMode = GH.Safe, GH.IsTrue, GH.GetMode
@@ -20,16 +19,16 @@ local TEXTURES = {
   star_filled = MEDIA.Star,
   star_outline = MEDIA.StarOutline,
   pin_filled = MEDIA.Pin,
-  pin_outline = MEDIA.PinHole,        -- not filled: the pin keeps its shape, with a round hole
+  pin_outline = MEDIA.PinHole,
   shield_filled = MEDIA.Shield,
   shield_outline = MEDIA.ShieldOutline,
   sword_filled = MEDIA.Sword,
   sword_outline = MEDIA.SwordOutline,
   plus_filled = MEDIA.Plus,
   plus_outline = MEDIA.PlusOutline,
+  drawing_filled = MEDIA.Pencil,
 }
 GH.StyleTextures = TEXTURES
--- The shapes in the order of the list in the editor. outline: the shape can be drawn as an outline too (option Filled).
 GH.Shapes = {
   { key = "triangle", outline = true },
   { key = "chevron" },
@@ -40,11 +39,11 @@ GH.Shapes = {
   { key = "shield", outline = true },
   { key = "sword", outline = true },
   { key = "plus", outline = true },
+  { key = "drawing" },
 }
 GH.ShapeInfo = {}
 for _, shape in ipairs(GH.Shapes) do GH.ShapeInfo[shape.key] = shape end
 
--- The texture of a look: a table with Shape, Filled, ChevronCount and ChevronFade (the options, or a member's own look).
 local function TextureFor(look)
   local shape = GH.ShapeInfo[look.Shape] and look.Shape or "triangle"
   if shape == "chevron" then
@@ -57,20 +56,81 @@ local function TextureFor(look)
 end
 GH.GetLookTexture = TextureFor
 
--- The look of a member (by name): their own, or else the one chosen in Look. nil before the settings are loaded.
+local HexColor = GH.FromHex
+
+GH.CreateShapeView = function(frame, layer)
+  local view = { stripes = {} }
+  local texture = frame:CreateTexture(nil, layer)
+  texture:SetAllPoints(frame)
+  local r, g, b = 1, 1, 1
+  local shownRuns, size = 0, 1
+  local function Layout()
+    local cell = frame:GetWidth() / size
+    for index = 1, shownRuns do
+      local stripe = view.stripes[index]
+      stripe:SetPoint("TOPLEFT", frame, "TOPLEFT", stripe.x * cell, -stripe.y * cell)
+      stripe:SetSize(stripe.length * cell, cell)
+    end
+  end
+  frame:HookScript("OnSizeChanged", Layout)
+  local function ShowTexture(path)
+    texture:Show()
+    if view.path ~= path then
+      view.path = path
+      texture:SetTexture(path)
+    end
+  end
+  function view.SetDrawing(drawing)
+    if drawing then texture:Hide() end
+    if drawing == view.drawing and (not drawing or GH.SameDrawingState(view.state, drawing)) then return end
+    view.drawing, view.state = drawing, drawing and GH.DrawingState(drawing)
+    local runs = drawing and GH.DrawingRuns(drawing) or {}
+    size = drawing and drawing.Size or 1
+    for index, run in ipairs(runs) do
+      local stripe = view.stripes[index]
+      if not stripe then
+        stripe = frame:CreateTexture(nil, layer)
+        stripe:SetSnapToPixelGrid(false)
+        stripe:SetTexelSnappingBias(0)
+        view.stripes[index] = stripe
+      end
+      stripe.x, stripe.y, stripe.length = run[1], run[2], run[3]
+      stripe.player = run[4] == GH.DRAWING_PLAYER
+      if stripe.player then stripe:SetColorTexture(r, g, b, 1) else stripe:SetColorTexture(HexColor(run[4])) end
+      stripe:Show()
+    end
+    for index = #runs + 1, #view.stripes do view.stripes[index]:Hide() end
+    shownRuns = #runs
+    Layout()
+  end
+  function view.SetLook(look)
+    local drawing = look.Shape == "drawing" and GH.GetDrawing(look.DrawingId)
+    view.SetDrawing(drawing or nil)
+    if not drawing then ShowTexture(TextureFor(look)) end
+  end
+  function view.SetColor(red, green, blue)
+    if red == r and green == g and blue == b and view.colored == view.state then return end
+    r, g, b = red, green, blue
+    view.colored = view.state
+    texture:SetVertexColor(r, g, b)
+    for index = 1, shownRuns do
+      local stripe = view.stripes[index]
+      if stripe.player then stripe:SetColorTexture(r, g, b, 1) end
+    end
+  end
+  return view
+end
+
 GH.GetMemberLook = function(name)
   local options = GetOptions()
   if not options then return nil end
   return name and options.MemberShapes and options.MemberShapes[name] or options
 end
 
--- The texture of a member's look.
-GH.GetStyleTexture = function(name)
-  local look = GH.GetMemberLook(name)
-  return look and TextureFor(look) or TEXTURES.triangle_filled
+GH.GetShownLook = function(name)
+  return GH.GetMemberLook(name) or GH.Defaults
 end
 
--- The size of a member's shape and how high it sits above the name (Lift 1 is the lowest; every step is a pixel).
 GH.GetMemberSize = function(name)
   local look = GH.GetMemberLook(name)
   return look and look.ArrowSize or 32, look and look.Lift or 1
@@ -78,15 +138,14 @@ end
 
 local SELF_BASE_HEIGHT = 2400
 
-local arrows = {} -- nameplate frame -> arrow frame
+local arrows = {}
 local pool = {}
 local selfArrow
 
 local function ShouldHighlight(unit)
   local options = GetOptions()
-  if not unit then return false end
+  if not unit or GetMode() == "off" then return false end
   if options and options.ShowTarget and IsTrue(UnitIsUnit, unit, "target") then return true end
-  if GetMode() == "off" then return false end
   if not IsTrue(UnitIsPlayer, unit) then return false end
   if IsTrue(UnitIsUnit, unit, "player") then return false end
   if IsTrue(UnitInParty, unit) then return true end
@@ -95,22 +154,14 @@ end
 
 local function CreateArrow(parent)
   local frame = CreateFrame("Frame", nil, parent)
-  -- Nameplates fade with range; the arrow should stay visible.
   if frame.SetIgnoreParentAlpha then frame:SetIgnoreParentAlpha(true) end
-  frame.Texture = frame:CreateTexture(nil, "OVERLAY")
-  frame.Texture:SetAllPoints(frame)
-  frame.Texture:SetBlendMode("BLEND")   -- not ADD: that mixes in the ground, so the colour changed with the background
+  frame.View = GH.CreateShapeView(frame, "OVERLAY")
   return frame
 end
 
--- The member's texture and size; gives back how high the shape sits above its anchor.
 local function ApplyLook(frame, unit)
   local name = GH.GetMemberName(unit)
-  local path = GH.GetStyleTexture(name)
-  if frame.TexturePath ~= path then
-    frame.TexturePath = path
-    frame.Texture:SetTexture(path)
-  end
+  frame.View.SetLook(GH.GetShownLook(name))
   local size, lift = GH.GetMemberSize(name)
   frame:SetSize(size, size)
   return lift
@@ -146,14 +197,21 @@ local function UpdatePlate(plate, unit)
     arrow:SetPoint("BOTTOM", plate, "CENTER", 0, lift)
     local colored, r, g, b = pcall(GetColor, unit)
     if not colored then r, g, b = DEFAULT_COLOR[1], DEFAULT_COLOR[2], DEFAULT_COLOR[3] end
-    arrow.Texture:SetVertexColor(r, g, b)
+    arrow.View.SetColor(r, g, b)
   else
     ReleaseArrow(plate)
   end
 end
 
--- The player has no nameplate, so the arrow on yourself sits at the screen
--- center above the character and scales with the camera zoom.
+local selfLift = 0
+local function PlaceSelfArrow()
+  if not selfArrow or not selfArrow:IsShown() then return end
+  local zoom = GetCameraZoom and GetCameraZoom() or 10
+  selfArrow:ClearAllPoints()
+  selfArrow:SetPoint("BOTTOM", UIParent, "CENTER", 0,
+    SELF_BASE_HEIGHT / math.max(zoom, 2) / 2 + selfLift - 20)
+end
+
 local function UpdateSelfArrow()
   local options = GetOptions()
   if not selfArrow then return end
@@ -161,24 +219,10 @@ local function UpdateSelfArrow()
     selfArrow:Hide()
     return
   end
-  local zoom = GetCameraZoom and GetCameraZoom() or 10
-  local lift = ApplyLook(selfArrow, "player")
-  selfArrow:ClearAllPoints()
-  selfArrow:SetPoint("BOTTOM", UIParent, "CENTER", 0,
-    SELF_BASE_HEIGHT / math.max(zoom, 2) / 2 + lift - 20)
-  selfArrow.Texture:SetVertexColor(GetColor("player"))
+  selfLift = ApplyLook(selfArrow, "player")
+  selfArrow.View.SetColor(GetColor("player"))
   selfArrow:Show()
-end
-
--- Plates that already exist after a reload do not fire NAME_PLATE_UNIT_ADDED.
-local function ScanPlates()
-  if not C_NamePlate then return end
-  for index = 1, 40 do
-    local unit = "nameplate" .. index
-    if IsTrue(UnitExists, unit) then
-      UpdatePlate(C_NamePlate.GetNamePlateForUnit(unit), unit)
-    end
-  end
+  PlaceSelfArrow()
 end
 
 GH.Highlight_Refresh = function()
@@ -190,20 +234,18 @@ GH.Highlight_Refresh = function()
     selfArrow:EnableMouse(false)
   end
   for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
-    ReleaseArrow(plate)
     UpdatePlate(plate, plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit))
   end
   GH.ApplyFriendlyPlates()
   UpdateSelfArrow()
 end
 
--- Runs on a frame that is always shown, because a hidden frame gets no OnUpdate.
 local elapsed = 0
 CreateFrame("Frame"):SetScript("OnUpdate", function(_, delta)
   elapsed = elapsed + delta
   if elapsed < 0.05 then return end
   elapsed = 0
-  UpdateSelfArrow()
+  PlaceSelfArrow()
 end)
 
 GH.On("NAME_PLATE_UNIT_ADDED", function(unit)
@@ -212,11 +254,16 @@ end)
 GH.On("NAME_PLATE_UNIT_REMOVED", function(unit)
   ReleaseArrow(C_NamePlate.GetNamePlateForUnit(unit))
 end)
-GH.On("PLAYER_ENTERING_WORLD", function()   -- also fires on entering and leaving an instance
-  C_Timer.After(0.5, function()
-    GH.Highlight_Refresh()
-    ScanPlates()
-  end)
+GH.On("PLAYER_ENTERING_WORLD", function()
+  C_Timer.After(0.5, GH.RequestRefresh)
 end)
-GH.On("GROUP_ROSTER_UPDATE", function() GH.Highlight_Refresh() end)
-GH.On("PLAYER_TARGET_CHANGED", function() GH.Highlight_Refresh() end)
+GH.On("GROUP_ROSTER_UPDATE", function() GH.RequestRefresh() end)
+GH.On("UNIT_NAME_UPDATE", function(unit)
+  if type(unit) == "string" and (unit:find("^party") or unit:find("^raid")) then
+    GH.RequestRefresh()
+  end
+end)
+GH.On("PLAYER_TARGET_CHANGED", function()
+  local options = GetOptions()
+  if options and options.ShowTarget then GH.RequestRefresh() end
+end)

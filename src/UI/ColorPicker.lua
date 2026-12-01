@@ -1,12 +1,11 @@
--- The colour picker, fixed to the editor: a colour field, a hue bar, class presets and a hex field.
--- Changes show in the game at once; Cancel or Esc undoes them.
 local GH = GroupHighlight
 local L = GH.Loc
 local UI = GH.UI
 local S = UI.state
 local THEME = UI.THEME
 local GetOptions = GH.GetOptions
-local RGBToHSV, HSVToRGB, ToHex, FromHex, Near, Clamp01 = UI.RGBToHSV, UI.HSVToRGB, UI.ToHex, UI.FromHex, UI.Near, UI.Clamp01
+local RGBToHSV, HSVToRGB, Near, Clamp01 = UI.RGBToHSV, UI.HSVToRGB, UI.Near, UI.Clamp01
+local ToHex, FromHex = GH.ToHex, GH.FromHex
 
 local WINDOW_NAME = "GroupHighlightColorPicker"
 local CLASS_TOKENS = {
@@ -14,7 +13,6 @@ local CLASS_TOKENS = {
   "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER",
 }
 local PICKER = {
-  WIDTH = 300,
   MARGIN = 10,
   TITLE = 30,
   FOOTER = 36,
@@ -24,15 +22,13 @@ local PICKER = {
   PRESET_GAP = 3,
   PRESET_COLUMNS = 13,
 }
-PICKER.CONTENT_WIDTH = PICKER.WIDTH - PICKER.MARGIN * 2
 local picker
 local state = { h = 0, s = 0, v = 1, silent = false }
 local presetButtons = {}
 local controls = {}
 
--- Applies the current colour to the player; the class colour is stored as nothing, so the
--- player keeps following their class.
 local function Apply()
+  if not state.name then return end
   local r, g, b = HSVToRGB(state.h, state.s, state.v)
   local cr, cg, cb = UI.GetClassColor(state.unit)
   if Near(r, cr) and Near(g, cg) and Near(b, cb) then
@@ -56,14 +52,12 @@ local function UpdateControls(keepHex)
   end
 end
 
--- user is true when the change comes from the player, which applies it.
 local function SetColor(r, g, b, user, keepHex)
   state.h, state.s, state.v = RGBToHSV(r, g, b)
   UpdateControls(keepHex)
   if user then Apply() end
 end
 
--- The square: saturation grows to the right, brightness grows upwards.
 local function CreateField(parent, y)
   local width, height = PICKER.CONTENT_WIDTH, PICKER.FIELD_HEIGHT
   local frame = CreateFrame("Frame", nil, parent)
@@ -216,17 +210,13 @@ local function BuildTitleBar()
   controls.title:SetTextColor(unpack(THEME.TITLE_TEXT))
   controls.title:SetText(L("picker_title"))
 
-  -- The hex code and the new colour sit on the right of the header band; the colour at the far right, like the
-  -- chosen shape in the shape picker.
   controls.new = UI.CreateSwatch(bar)
-  controls.new:SetSize(18, 18)
   controls.new:SetPoint("RIGHT", bar, "RIGHT", -8, 0)
   controls.new:EnableMouse(false)
   controls.hex = CreateHexBox(bar)
   controls.hex:SetPoint("RIGHT", controls.new, "LEFT", -6, 0)
 end
 local function Build()
-  -- The window is exactly as wide as one row with every class colour.
   local total = 0
   for _, token in ipairs(CLASS_TOKENS) do
     if RAID_CLASS_COLORS and RAID_CLASS_COLORS[token] then total = total + 1 end
@@ -249,7 +239,6 @@ local function Build()
   controls.hue = CreateHueBar(picker, y)
   y = y - PICKER.HUE_HEIGHT - 8
 
-  -- the class colours sit on a faint band, like a row of the members table
   local band = picker:CreateTexture(nil, "BACKGROUND")
   band:SetColorTexture(1, 1, 1, 0.035)
   band:SetPoint("TOPLEFT", picker, "TOPLEFT", PICKER.MARGIN - 4, y + 3)
@@ -283,8 +272,13 @@ local function Build()
   okay:SetPoint("BOTTOMRIGHT", picker, "BOTTOMRIGHT", -PICKER.MARGIN, 7)
   okay:SetHeight(22)
 
-  -- Closing in any way other than Okay puts back what the player had.
   picker:SetScript("OnHide", function()
+    local onPick = state.onPick
+    state.onPick, state.anchor = nil, nil
+    if onPick then
+      if state.accepted then onPick(HSVToRGB(state.h, state.s, state.v)) end
+      return
+    end
     if not state.accepted and state.name then
       local original = state.original
       if original then
@@ -296,12 +290,11 @@ local function Build()
     GH.SetPreviewMember(nil)
   end)
   tinsert(UISpecialFrames, WINDOW_NAME)
+  UI.CloseOnEscape(picker)
   UI.ApplyOutline(picker)
   picker:Hide()
 end
 
--- A picker (colour or shape) is fixed to the editor, on its right side or, when there is no room, its left side. Its bottom
--- is level with the bottom of the members table (kept inside the editor), so it sits next to the table.
 function UI.PlaceBesideEditor(frame)
   local editor = _G.GroupHighlightEditor
   frame:ClearAllPoints()
@@ -322,15 +315,29 @@ function UI.PlaceBesideEditor(frame)
   end
 end
 
+function UI.PlaceBeside(frame, anchor)
+  frame:ClearAllPoints()
+  if (anchor:GetRight() or 0) + frame:GetWidth() + 8 > (UIParent:GetRight() or 0) then
+    frame:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -8, 0)
+  else
+    frame:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 8, 0)
+  end
+end
+
 function GH.RepositionColorPicker()
-  if picker then UI.PlaceBesideEditor(picker) end
+  if picker then
+    if state.anchor then UI.PlaceBeside(picker, state.anchor) else UI.PlaceBesideEditor(picker) end
+  end
   if GH.RepositionShapePicker then GH.RepositionShapePicker() end
+  if GH.RepositionDrawWindow then GH.RepositionDrawWindow() end
 end
 function GH.OpenColorPicker(name, unit)
   local options = GetOptions()
   if not options or not name then return end
   if not picker then Build() end
   GH.CloseShapePicker(true)
+  GH.CloseDrawWindow(true)
+  state.onPick, state.anchor = nil, nil
   if picker:IsShown() then
     state.accepted = true
     picker:Hide()
@@ -346,10 +353,25 @@ function GH.OpenColorPicker(name, unit)
   picker:Show()
 end
 
--- keep: true keeps the changes (the shape picker opens instead), else they are undone like with Cancel.
-function GH.CloseColorPicker(keep)
-  if picker and picker:IsShown() then
-    state.accepted = keep or state.accepted
+function GH.OpenColorPickerFor(r, g, b, onPick, anchor)
+  if not picker then Build() end
+  if picker:IsShown() then
+    state.accepted = state.onPick == nil
     picker:Hide()
   end
+  state.name, state.unit, state.accepted, state.onPick, state.anchor = nil, nil, false, onPick, anchor
+  SetColor(r, g, b, false)
+  UI.PlaceBeside(picker, anchor)
+  picker:Show()
+end
+
+function GH.CloseColorPicker(keep)
+  if picker and picker:IsShown() then
+    state.accepted = (keep and not state.onPick) or state.accepted
+    picker:Hide()
+  end
+end
+
+function GH.CloseColorPickerFor(anchor)
+  if picker and picker:IsShown() and state.anchor == anchor then picker:Hide() end
 end

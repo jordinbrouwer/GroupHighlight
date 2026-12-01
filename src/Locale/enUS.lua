@@ -1,4 +1,3 @@
--- All texts of the addon (English).
 GroupHighlight = GroupHighlight or {}
 
 local enUS = {
@@ -16,7 +15,7 @@ local enUS = {
   editor_reset_confirm = "Click again",
   editor_reset = "Reset",
   editor_tip_reset_who = "Puts only these options back to their defaults: who gets an arrow, above yourself, above your target. Click twice.",
-  editor_tip_reset_look = "Puts only the look back to its defaults: shape, filled, chevrons, shape size and lift. Click twice.",
+  editor_tip_reset_look = "Puts only the look back to its defaults: shape, filled, chevrons, which drawing, shape size and lift. Your drawings are kept. Click twice.",
   editor_tip_reset_members = "Gives every party member their class colour and the shape from Look again. Click twice.",
   editor_section_who = "Who gets an arrow",
   shape_triangle = "Triangle",
@@ -37,7 +36,37 @@ local enUS = {
   shape_tip_sword = "A sword pointing down, like the damage icon.",
   shape_plus = "Plus",
   shape_tip_plus = "A plus, like the healer icon.",
-  shape_hint_chevron = "1–3",   -- quiet text right of Chevron in the dropdown: it is the only shape with a count
+  shape_drawing = "Drawing",
+  shape_tip_drawing = "Your own shape: pick a drawing or draw a new one.",
+  drawing_default_name = "Drawing",
+  drawing_heading = "My drawings",
+  drawing_tip_choose = "Use this drawing.",
+  drawing_new = "+ New drawing",
+  drawing_tip_new = "Start an empty drawing.",
+  drawing_open = "Draw",
+  drawing_tip_open = "Open the Draw window.",
+  draw_title = "Draw",
+  draw_rename = "Rename",
+  draw_tip_rename = "Rename this drawing.",
+  draw_copy = "Copy",
+  draw_tip_copy = "Copy this drawing.",
+  draw_delete = "Delete",
+  draw_tip_delete = "Click twice to delete.",
+  draw_tip_name = "Enter keeps the name, Esc cancels.",
+  drawing_name_empty = "Give the drawing a name.",
+  drawing_name_long = "A name can be 24 characters at most.",
+  drawing_name_taken = "Another drawing already has this name.",
+  draw_pixels = "Pixels",
+  draw_tip_pixels = "%d by %d pixels.",
+  draw_name_grid = "Drawing",
+  draw_tip_grid = "Left-drag draws, right-drag erases. The wheel zooms, middle-drag moves.",
+  draw_player_color = "Player colour",
+  draw_tip_player_color = "Follows the colour of each player.",
+  draw_color = "Colour",
+  draw_tip_color = "Draw with this colour.",
+  draw_tip_more_colors = "Pick another colour.",
+  draw_colors_full = "This drawing has 62 colours, the most it can have.",
+  shape_hint_chevron = "1–3",
   option_Filled = "Filled",
   option_tip_Filled = "Fill the shape. Turn this off to draw only its outline.",
   option_ChevronCount = "Chevrons",
@@ -92,8 +121,6 @@ local enUS = {
   target_status_unavailable = "not in this game version, so friendly NPCs get none.",
 }
 
--- GH.Loc("key") gives the text (or the key itself when it is missing); GH.Loc("key", a, b) fills in the %s parts.
--- Other languages go in `locales`, with only the keys they change.
 local locales = { enUS = enUS }
 
 GroupHighlight.Loc = function(key, ...)
@@ -106,6 +133,5 @@ GroupHighlight.Loc = function(key, ...)
   return text
 end
 
--- Names in the key bindings screen (Options > Keybindings > AddOns).
 BINDING_HEADER_GROUPHIGHLIGHT = "GroupHighlight"
 BINDING_NAME_GROUPHIGHLIGHT_TOGGLE = GroupHighlight.Loc("binding_toggle")

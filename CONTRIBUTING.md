@@ -24,18 +24,19 @@ The load order is the file list in `src/GroupHighlight.toc`.
 - `src/Locale/enUS.lua`: all texts the player sees. Use `L("key")` (`GroupHighlight.Loc`); a missing key shows the key itself.
 - `src/Core/`: the addon without windows.
   - `Core.lua`: the shared `GroupHighlight` table, the picture paths (`GroupHighlight.Media`), `GetOptions` and `On("EVENT", fn)`, the one place that listens to game events.
-  - `Util.lua`: reading units safely (`Safe`, `IsTrue`).
+  - `Util.lua`: reading units safely (`Safe`, `IsTrue`) and hex colours (`ToHex`, `FromHex`).
+  - `Drawing.lua`: the library of drawings (`GroupHighlightDB.Drawings`, a look points at one with `DrawingId`): one character per pixel (`.` empty, `@` player colour, a letter or digit for a colour in `Colors`), changing the size, the runs a drawing is drawn with, and new, rename, copy and delete.
   - `Options.lua`: defaults, `SetOption`, resetting a section, and tidying the saved settings once (`Migrate`, `DB_VERSION`).
   - `Color.lua`: the colour of an arrow (the chosen colour, or the class colour).
   - `Plates.lua`: the friendly nameplates the arrows hang on, and the game settings (CVars) they need.
-  - `Highlight.lua`: the arrows: which units get one, where it sits and its picture.
+  - `Highlight.lua`: the arrows: which units get one, where it sits and its picture. `CreateShapeView` draws a look (a texture, or the stripes of a drawing) everywhere a shape shows.
   - `Command.lua`: `/gh` and `/grouphighlight`.
 - `src/UI/`: the windows. Every file takes its tools from the `UI` table.
   - `Base.lua`: the `UI` table, shared state, colours (`THEME`), sizes (`LAYOUT`), fonts and line helpers.
   - `Widgets.lua`, `Tooltip.lua`, `Toast.lua`, `Controls.lua`, `Scroll.lua`: the building blocks (window frame, header band, switch, button, swatch, tooltip, toasts, box, segment, slider, reset icon, scroll bar).
   - `WhoBox.lua`, `LookBox.lua`, `PreviewBox.lua`, `MembersBox.lua`, `WarningStrip.lua`: one file per box of the editor, and the amber warning band.
   - `Canvas.lua` builds the boxes and fills them from the settings; `Layout.lua` places them in one or two columns and sets the window height.
-  - `ColorMath.lua` and `ColorPicker.lua`: the colour picker. `ShapePicker.lua`: the shape picker per party member (it reuses the shape controls of `LookBox.lua`).
+  - `ColorMath.lua` and `ColorPicker.lua`: the colour picker. `ShapePicker.lua`: the shape picker per party member (it reuses the shape controls of `LookBox.lua`). `DrawWindow.lua`: the Draw window (the grid with zoom, the size and the colours; drawings are picked, renamed, copied and deleted in the shape dropdown of `LookBox.lua`).
   - `Window.lua`: the editor window (frame, header, scroll area, grip, opening and closing). `SettingsPage.lua`: the page under Settings > AddOns.
 - `src/Media/`: the addon's own `.tga` pictures.
 

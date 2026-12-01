@@ -1,5 +1,3 @@
--- The editor window opened with /gh: the frame, the header, the warning strip, the scroll area with the four boxes,
--- the grip, and opening and closing.
 local GH = GroupHighlight
 local UI = GH.UI
 local L = GH.Loc
@@ -8,7 +6,7 @@ local LAYOUT, THEME = UI.LAYOUT, UI.THEME
 local S = UI.state
 
 local WINDOW_NAME = "GroupHighlightEditor"
-local GOLD_CODE = "|cffffd100"   -- the gold of the addon, as a colour code (for tooltips)
+local GOLD_CODE = "|cffffd100"
 
 local function SavePosition()
   local options = GetOptions()
@@ -18,11 +16,9 @@ local function SavePosition()
   GH.RepositionColorPicker()
 end
 
--- The frame: its size and place are the saved ones (if there are any).
 local function BuildFrame()
   local frame = CreateFrame("Frame", WINDOW_NAME, UIParent)
   local saved = GetOptions() and GetOptions().EditorSize
-  -- the default is wide enough for two columns of boxes; drag the grip narrower for one column
   local width = saved and math.max(LAYOUT.ONE_COLUMN, math.min(LAYOUT.MAX_WIDTH, saved[1] or LAYOUT.TWO_COLUMNS)) or LAYOUT.TWO_COLUMNS
   frame:SetSize(width, saved and math.max(LAYOUT.MIN_HEIGHT, saved[2] or 400) or 400)
   frame:SetFrameStrata("DIALOG")
@@ -41,7 +37,6 @@ local function BuildFrame()
   return frame
 end
 
--- The header band: the logo, the name and the .toc description; drag it to move the window.
 local function BuildHeader(frame)
   local bar = UI.CreateHeaderBand(frame, LAYOUT.HEADER - 3)
   bar:EnableMouse(true)
@@ -61,7 +56,6 @@ local function BuildHeader(frame)
   title:SetText(GH.AddonName)
   local subtitle = bar:CreateFontString(nil, "OVERLAY", "GroupHighlightFontNormalSmall")
   subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
-  -- stops left of the close button; a narrow window wraps it onto more lines (the band grows with it)
   subtitle:SetPoint("RIGHT", bar, "RIGHT", -40, 0)
   subtitle:SetJustifyH("LEFT")
   subtitle:SetWordWrap(true)
@@ -69,8 +63,6 @@ local function BuildHeader(frame)
   local notes = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(GH.AddonName, "Notes"))
     or (GetAddOnMetadata and GetAddOnMetadata(GH.AddonName, "Notes"))
   subtitle:SetText(notes and notes ~= "" and notes or L("panel_description"))
-  -- The band is as tall as the name and description need (with the same air above and below, at least the
-  -- default height), and the two are centred on the logo. LAYOUT.HEADER follows, as the window's height uses it.
   local minH = LAYOUT.HEADER - 3
   local function Fit()
     title:SetPoint("LEFT", bar, "LEFT", 56, (subtitle:GetStringHeight() + 2) / 2)
@@ -90,12 +82,10 @@ local function BuildHeader(frame)
   return FitLater
 end
 
--- The scroll area between the header and the band at the bottom, with the content (the boxes) in it and a thin scroll bar.
--- Gives back the function that updates the bar.
 local function BuildScrollArea(frame)
   local scroll = CreateFrame("ScrollFrame", nil, frame)
-  scroll:SetPoint("TOPLEFT", S.headerBar, "BOTTOMLEFT", -1, 0)   -- right under the band (it can grow)
-  scroll:SetPoint("BOTTOMRIGHT", S.strip, "TOPRIGHT", 1, 0)   -- down to the band at the bottom (1 pixel inside the window)
+  scroll:SetPoint("TOPLEFT", S.headerBar, "BOTTOMLEFT", -1, 0)
+  scroll:SetPoint("BOTTOMRIGHT", S.strip, "TOPRIGHT", 1, 0)
   local content = CreateFrame("Frame", nil, scroll)
   content:SetSize(frame:GetWidth(), 300)
   scroll:SetScrollChild(content)
@@ -109,7 +99,6 @@ local function BuildScrollArea(frame)
   return UI.CreateScrollBar(frame, scroll, -5)
 end
 
--- The grip in the bottom right corner: drag to change width and height, right-click for the default size.
 local function BuildGrip(frame)
   frame:SetResizable(true)
   local grip = CreateFrame("Button", nil, frame)
@@ -130,7 +119,6 @@ local function BuildGrip(frame)
   grip:SetScript("OnLeave", function() Paint(THEME.MUTED) UI.Tip.Hide() end)
   grip:SetScript("OnMouseDown", function(_, mouseButton)
     if mouseButton ~= "LeftButton" then return end
-    -- sizing from the top left corner: the window is anchored there first
     local left, top = frame:GetLeft(), frame:GetTop()
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
@@ -153,8 +141,6 @@ local function BuildGrip(frame)
   end)
 end
 
--- Showing: the boxes are filled and placed now and once more a moment later (sizes are known after showing).
--- Escape closes it.
 local function SetupShowing(frame, updateScrollBar)
   frame:SetScript("OnShow", function()
     UI.SyncEditor()
@@ -163,16 +149,11 @@ local function SetupShowing(frame, updateScrollBar)
     C_Timer.After(0, function() UI.Relayout() updateScrollBar() end)
   end)
   frame:SetScript("OnHide", function()
+    GH.CloseDrawWindow()
     GH.CloseColorPicker()
     GH.CloseShapePicker()
     UI.CloseMenu()
     UI.Tip.Hide()
-  end)
-  frame:RegisterEvent("GROUP_ROSTER_UPDATE")
-  frame:RegisterEvent("PLAYER_TARGET_CHANGED")
-  frame:RegisterEvent("PLAYER_ENTERING_WORLD")
-  frame:SetScript("OnEvent", function()
-    if frame:IsShown() then UI.SyncEditor() end
   end)
   tinsert(UISpecialFrames, WINDOW_NAME)
 end
@@ -184,8 +165,6 @@ local function BuildWindow()
   local updateScrollBar = BuildScrollArea(frame)
   BuildGrip(frame)
   SetupShowing(frame, updateScrollBar)
-  -- measure the header again on every open (after SetupShowing, which sets OnShow): the first measure can come
-  -- before WoW has the width or the font, and then the description gets one line too few until the width changes
   frame:HookScript("OnShow", fitHeader)
   UI.ApplyOutline(frame)
   frame:Hide()
@@ -207,4 +186,6 @@ end
 
 GH.RefreshWindow = function()
   if S.window and S.window:IsShown() then UI.SyncEditor() end
+  if GH.RefreshShapePicker then GH.RefreshShapePicker() end
+  if GH.RefreshDrawWindow then GH.RefreshDrawWindow() end
 end

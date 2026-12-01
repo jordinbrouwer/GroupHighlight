@@ -1,4 +1,3 @@
--- Colour arithmetic for the colour picker: red/green/blue <-> hue/saturation/brightness and hex codes.
 local GH = GroupHighlight
 local UI = GH.UI
 
@@ -33,16 +32,6 @@ local function HSVToRGB(h, s, v)
   return r + m, g + m, b + m
 end
 
-local function ToHex(r, g, b)
-  return ("%02X%02X%02X"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
-end
-
-local function FromHex(text)
-  local hex = (text or ""):gsub("#", "")
-  if #hex ~= 6 or hex:find("%X") then return end
-  return tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255
-end
-
 local function Near(a, b)
   return math.abs(a - b) < 0.006
 end
@@ -51,4 +40,4 @@ local function Clamp01(value)
   return math.max(0, math.min(1, value))
 end
 
-UI.RGBToHSV, UI.HSVToRGB, UI.ToHex, UI.FromHex, UI.Near, UI.Clamp01 = RGBToHSV, HSVToRGB, ToHex, FromHex, Near, Clamp01
+UI.RGBToHSV, UI.HSVToRGB, UI.Near, UI.Clamp01 = RGBToHSV, HSVToRGB, Near, Clamp01

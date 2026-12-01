@@ -1,36 +1,40 @@
--- The colour of an arrow: the colour chosen for a party member, or else the class colour.
 local GH = GroupHighlight
 local GetOptions = GH.GetOptions
 
-GH.DEFAULT_COLOR = { 1, 0.82, 0 }   -- when nothing else can be read
+GH.DEFAULT_COLOR = { 1, 0.82, 0 }
 local DEFAULT_COLOR = GH.DEFAULT_COLOR
 
 local GROUP_TOKENS = { "party1", "party2", "party3", "party4" }
 for index = 1, 40 do GROUP_TOKENS[#GROUP_TOKENS + 1] = "raid" .. index end
 
--- The party or raid token of a unit, whose name and class can still be read when the
--- nameplate token cannot be.
 local function GroupTokenFor(unit)
   for _, token in ipairs(GROUP_TOKENS) do
     if GH.IsTrue(UnitIsUnit, unit, token) then return token end
   end
 end
 
+local function FullName(unit)
+  local ok, name, realm = pcall(UnitFullName, unit)
+  if not ok or GH.IsSecret(name) or GH.IsSecret(realm) or not name then return nil end
+  if not realm or realm == "" then realm = GetNormalizedRealmName and GetNormalizedRealmName() end
+  if not realm or realm == "" then return nil end
+  return name .. "-" .. realm
+end
+
 local function ColorFor(token)
   local options = GetOptions()
-  local name = GH.Safe(GetUnitName, token, true)
+  local name = FullName(token)
   if name and options and options.MemberColors then
     local color = options.MemberColors[name]
     if color then return color.r, color.g, color.b end
   end
   local ok, _, class = pcall(UnitClass, token)
-  if ok and class and not GH.IsSecret(class) then
+  if ok and not GH.IsSecret(class) and class then
     local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
     if color then return color.r, color.g, color.b end
   end
 end
 
--- Class color by default; a color chosen for a party member is remembered by name-realm.
 local function GetColor(unit)
   local token = GroupTokenFor(unit)
   local r, g, b = ColorFor(token or unit)
@@ -40,8 +44,6 @@ local function GetColor(unit)
 end
 GH.GetColor = GetColor
 
--- The name (name-realm) a member's own colour and shape are kept under; read via the group token when possible.
 GH.GetMemberName = function(unit)
-  local name = GH.Safe(GetUnitName, GroupTokenFor(unit) or unit, true)
-  if name and not GH.IsSecret(name) then return name end
+  return FullName(GroupTokenFor(unit) or unit)
 end

@@ -3,6 +3,22 @@ Written by the release pipeline from the commits; see `CONTRIBUTING.md`.
 
 ## [Unreleased](https://github.com/jordinbrouwer/GroupHighlight/compare/1.4.1...master)
 
+### Added
+- The shape Drawing: draw your own pictures in the Draw window next to the editor, up to 64×64 pixels with a colour per pixel (or the player colour), and keep them by name under My drawings in the shape dropdown, for Look or for one player. Rename, copy and delete them there; a Target is there to start with.
+
+### Changed
+- Off now turns every arrow off, also the one above your target.
+- Esc in the colour picker, the shape picker or the Draw window closes only that window, not the editor (in combat it still closes both).
+
+### Fixed
+- Colours and shapes are kept by name and realm, also for players of your own realm, so another character on another realm no longer gives them to a different player with the same name. Names you chose before get the realm of the first character you log in with.
+- Your own nameplate settings are kept per character, and are no longer forgotten when the game refuses to put them back right away.
+- No more stutter while dragging a colour or slider, or when many players join a raid at once: changes are now applied once per frame, and the arrow above yourself no longer looks up its look and colour 20 times a second.
+- A player whose name loads late now gets their own colour and shape without waiting for the next group change.
+- Resetting Members while a colour or shape picker is open can no longer be undone by that picker's Cancel.
+- The reset icon's tooltip now changes to "Click again" while you hover it.
+- A damaged saved setting (Lift, or a member colour) no longer stops the addon from loading its settings.
+
 ## [1.4.1 (2026-11-27)](https://github.com/jordinbrouwer/GroupHighlight/releases/tag/1.4.1)
 
 ### Fixed

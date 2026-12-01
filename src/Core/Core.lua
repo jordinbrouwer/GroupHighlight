@@ -1,16 +1,13 @@
--- The base: the shared table, the pictures, and the one place that listens to game events.
--- The rest: Options (settings), Highlight (the arrows), Command (/gh), UI/ (the windows), Locale/ (texts).
 GroupHighlight = GroupHighlight or {}
 local GH = GroupHighlight
 GH.AddonName = ...
 
--- Pictures (our own .tga files in the Media folder).
 local MEDIA_DIR = "Interface\\AddOns\\" .. GH.AddonName .. "\\Media\\"
 GH.Media = {
-  Logo = MEDIA_DIR .. "Logo",                -- the addon icon (settings page, header of the window)
+  Logo = MEDIA_DIR .. "Logo",
   Reset = MEDIA_DIR .. "Reset",
   Grip = MEDIA_DIR .. "Grip",
-  Arrow = MEDIA_DIR .. "Arrow",              -- the arrows themselves
+  Arrow = MEDIA_DIR .. "Arrow",
   Outline = MEDIA_DIR .. "Outline",
   Chevron1 = MEDIA_DIR .. "Chevron1",
   Chevron2Fade = MEDIA_DIR .. "Chevron2Fade",
@@ -31,14 +28,15 @@ GH.Media = {
   SwordOutline = MEDIA_DIR .. "SwordOutline",
   Plus = MEDIA_DIR .. "Plus",
   PlusOutline = MEDIA_DIR .. "PlusOutline",
+  Pencil = MEDIA_DIR .. "Pencil",
+  Copy = MEDIA_DIR .. "Copy",
+  Bin = MEDIA_DIR .. "Bin",
 }
 
--- The saved settings (nil until the game has loaded them).
 GH.GetOptions = function()
   return GroupHighlightDB
 end
 
--- Game events: GH.On("EVENT", fn). One frame listens for all of them.
 local handlers = {}
 local eventFrame = CreateFrame("Frame")
 eventFrame:SetScript("OnEvent", function(_, event, ...)

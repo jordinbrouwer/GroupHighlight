@@ -1,7 +1,7 @@
 ## Interface: 120100, 120005, 120007, 16001
 
 ## Title: GroupHighlight
-## Notes: Put an arrow above your party and raid members, so you can find them in a crowd. One arrow per player, in their class colour or a colour you pick.
+## Notes: Put an arrow above your party and raid members so you can find them in a crowd. One arrow per player in their class colour or a colour you pick.
 ## IconTexture: Interface\AddOns\GroupHighlight\Media\Logo
 ## Version: @project-version@
 ## Author: Jordin
@@ -10,10 +10,12 @@
 ## DefaultState: enabled
 ## LoadOnDemand: 0
 ## SavedVariables: GroupHighlightDB
+## SavedVariablesPerCharacter: GroupHighlightCharDB
 
 Locale/enUS.lua
 Core/Core.lua
 Core/Util.lua
+Core/Drawing.lua
 Core/Options.lua
 Core/Color.lua
 Core/Plates.lua
@@ -34,6 +36,7 @@ UI/Layout.lua
 UI/ColorMath.lua
 UI/ColorPicker.lua
 UI/ShapePicker.lua
+UI/DrawWindow.lua
 UI/Window.lua
 UI/SettingsPage.lua
 Core/Command.lua

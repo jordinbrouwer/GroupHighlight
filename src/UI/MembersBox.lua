@@ -1,5 +1,3 @@
--- The box "Members": a table with column headings and a row per group member (every second row has a faint
--- band): the name, the shape (opens the shape picker) and a swatch that opens the colour picker. It is as high as the names need, up to MEMBER_ROWS; then it scrolls.
 local GH = GroupHighlight
 local UI = GH.UI
 local L = GH.Loc
@@ -10,18 +8,16 @@ local CreateBox = UI.CreateBox
 local BOX_INDENT, BOX_HEADER, BOX_BOTTOM = LAYOUT.BOX_INDENT, LAYOUT.BOX_HEADER, LAYOUT.BOX_BOTTOM
 local S = UI.state
 
-local GOLD_CODE = "|cffffd100"   -- the gold of the addon, as a colour code (for tooltips)
-local HEAD_H = 18        -- the column headings
-local BAND_EDGE = 4        -- the bands stick out this far on both sides of the text
+local GOLD_CODE = "|cffffd100"
+local HEAD_H = 18
+local BAND_EDGE = 4
 local LIST_WIDTH = LAYOUT.COLUMN + BAND_EDGE * 2
--- The middle of the Shape and Colour columns, from the right edge of the list: heading and icon share that middle.
 local SHAPE_X, COLOUR_X = 68, 20
 
 local box, noMembersText
 local memberRows = {}
-local memberList, memberScroll, updateMemberBar   -- the scrolling list
+local memberList, memberScroll, updateMemberBar
 
--- The units whose names the list shows: everybody in the raid, or you and your party.
 local function GroupUnits()
   local units = {}
   if IsInRaid and IsInRaid() then
@@ -32,13 +28,11 @@ local function GroupUnits()
   return units
 end
 
--- The names in the list, each { name, unit, r, g, b }: your group (you only with "above yourself" on).
 local function ListEntries(options)
   local entries = {}
   local seen = {}
   for _, unit in ipairs(GroupUnits()) do
-    local name = UnitExists(unit) and GetUnitName(unit, true)
-    if name and issecretvalue and issecretvalue(name) then name = nil end
+    local name = UnitExists(unit) and GH.GetMemberName(unit)
     if name and UnitIsUnit(unit, "player") and not options.ShowSelf then name = nil end
     if name and not seen[name] then
       seen[name] = true
@@ -48,24 +42,21 @@ local function ListEntries(options)
   return entries
 end
 
--- One line of the list: the name in its colour and the swatch that opens the colour picker.
 local function CreateMemberRow()
   local row = CreateFrame("Frame", nil, memberList)
   row:SetSize(LIST_WIDTH, LAYOUT.ROW_H)
-  row.Band = row:CreateTexture(nil, "BACKGROUND")   -- every second row has a faint band, so the eye can follow a row
+  row.Band = row:CreateTexture(nil, "BACKGROUND")
   row.Band:SetAllPoints(row)
   row.Label = row:CreateFontString(nil, "OVERLAY", "GroupHighlightFontHighlightSmall")
   row.Label:SetPoint("LEFT", row, "LEFT", BAND_EDGE, 0)
   row.Swatch = CreateSwatch(row)
-  row.Swatch:SetSize(LAYOUT.ROW_H - 4, LAYOUT.ROW_H - 4)   -- a little smaller than the row, so the swatches do not touch
+  row.Swatch:SetSize(LAYOUT.ROW_H - 2, LAYOUT.ROW_H - 2)
   row.Swatch:SetPoint("CENTER", row, "RIGHT", -(BAND_EDGE + COLOUR_X), 0)
   row.Swatch:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  -- the shape, in the member's colour (their own shape, or the one from Look)
   row.Shape = CreateFrame("Button", nil, row)
   row.Shape:SetSize(LAYOUT.ROW_H - 2, LAYOUT.ROW_H - 2)
   row.Shape:SetPoint("CENTER", row, "RIGHT", -(BAND_EDGE + SHAPE_X), 0)
-  row.Shape.Icon = row.Shape:CreateTexture(nil, "ARTWORK")
-  row.Shape.Icon:SetAllPoints(row.Shape)
+  row.Shape.View = GH.CreateShapeView(row.Shape, "ARTWORK")
   row.Shape.Border = UI.AddBorder(row.Shape, THEME.ACCENT, 0)
   row.Shape:SetScript("OnEnter", function(self) UI.SetBorderColor(self.Border, THEME.ACCENT) end)
   row.Shape:SetScript("OnLeave", function(self) UI.SetBorderColor(self.Border, THEME.ACCENT, 0) end)
@@ -73,7 +64,7 @@ local function CreateMemberRow()
   row.Shape:SetScript("OnClick", function(_, button)
     if not GetOptions() or not row.Name then return end
     if button == "RightButton" then
-      GH.CloseShapePicker(true)   -- an open picker would otherwise undo the reset when it is cancelled
+      GH.CloseShapePicker(true)
       GH.SetMemberShape(row.Name)
       return
     end
@@ -85,13 +76,12 @@ local function CreateMemberRow()
   row.Swatch:SetScript("OnClick", function(_, button)
     if not GetOptions() or not row.Name then return end
     if button == "RightButton" then
-      GH.CloseColorPicker(true)   -- an open picker would otherwise undo the reset when it is cancelled
+      GH.CloseColorPicker(true)
       GH.SetMemberColor(row.Name)
       return
     end
     GH.OpenColorPicker(row.Name, row.Unit)
   end)
-  -- the whole row (the name and the swatch) shows the tooltip, hanging on the row
   row:EnableMouse(true)
   local function Tip()
     return GOLD_CODE .. L("tip_label_left") .. "|r " .. L("tip_member_left") .. "\n"
@@ -107,7 +97,6 @@ local function CreateMemberRow()
   return row
 end
 
--- Puts one name in its row.
 local function ShowMember(index, entry, options)
   local row = memberRows[index] or CreateMemberRow()
   memberRows[index] = row
@@ -123,8 +112,8 @@ local function ShowMember(index, entry, options)
   end
   row.Label:SetTextColor(r, g, b)
   row.Swatch.Color:SetColorTexture(r, g, b)
-  row.Shape.Icon:SetTexture(GH.GetStyleTexture(entry.name))
-  row.Shape.Icon:SetVertexColor(r, g, b)
+  row.Shape.View.SetLook(GH.GetShownLook(entry.name))
+  row.Shape.View.SetColor(r, g, b)
   row:Show()
 end
 
@@ -134,7 +123,6 @@ function UI.BuildMembersBox(parent)
   noMembersText = box:CreateFontString(nil, "OVERLAY", "GroupHighlightFontDisable")
   noMembersText:SetPoint("TOPLEFT", box, "TOPLEFT", BOX_INDENT, -(BOX_HEADER + HEAD_H + 4))
   noMembersText:SetText(L("editor_no_members"))
-  -- the column headings and the line under them
   local nameHead = box:CreateFontString(nil, "OVERLAY", "GroupHighlightFontNormalSmall")
   nameHead:SetPoint("TOPLEFT", box, "TOPLEFT", BOX_INDENT, -(BOX_HEADER + 2))
   local colourHead = box:CreateFontString(nil, "OVERLAY", "GroupHighlightFontNormalSmall")
@@ -165,7 +153,6 @@ function UI.BuildMembersBox(parent)
   return box
 end
 
--- Fills the list and sets the height of the box (the window places the boxes again afterwards).
 function UI.SyncMembersBox(options)
   local entries = ListEntries(options)
   for index, entry in ipairs(entries) do ShowMember(index, entry, options) end

@@ -1,5 +1,3 @@
--- What the boxes are made of: the box (title, reset icon), a row with a switch, a row of buttons (a segment),
--- a dropdown, a slider.
 local GH = GroupHighlight
 local UI = GH.UI
 local L = GH.Loc
@@ -8,8 +6,6 @@ local AddBorder, SetBorderColor, AddTooltip, Tip = UI.AddBorder, UI.SetBorderCol
 local WHITE = UI.WHITE
 local BOX_INDENT, BOX_BOTTOM = LAYOUT.BOX_INDENT, LAYOUT.BOX_BOTTOM
 
--- The reset icon on the right of a title: grey, gold under the mouse. The first click asks "Click again"
--- (3 seconds, in red); the second click resets.
 local function AddReset(parent, section)
   local link = CreateFrame("Button", nil, parent)
   link:SetHeight(14)
@@ -19,7 +15,7 @@ local function AddReset(parent, section)
   link.Icon:SetTexture(GH.Media.Reset)
   link.Text = link:CreateFontString(nil, "OVERLAY", "GroupHighlightFontHighlightSmall")
   link.Text:SetPoint("RIGHT", link.Icon, "LEFT", -3, 0)
-  link.Text:SetScale(0.85)   -- a little smaller than the other texts, the same as in AutomaticRoleCheck
+  link.Text:SetScale(0.85)
   local armedUntil
   local function Show(text, color)
     link.Text:SetText(text)
@@ -59,9 +55,6 @@ local function AddReset(parent, section)
   return link
 end
 
-
--- A box: dark, a thin border, the title in the corner and the reset icon on the right. What is in it goes on the box
--- (from BOX_INDENT, -BOX_HEADER); FinishBox sets its height. Layout.lua places the box.
 local function CreateBox(parent, width, titleText, resetSection)
   local box = CreateFrame("Frame", nil, parent)
   box:SetWidth(width + BOX_INDENT * 2)
@@ -86,7 +79,6 @@ local function CreateCheckboxRow(parent, x, y, width, labelText, tooltipText, on
   local row = CreateFrame("Frame", nil, parent)
   row:SetSize(width, LAYOUT.ROW_H)
   row:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-  -- Our own flat check box (UI.FlatSwitch), not Blizzard's template.
   local check = UI.FlatSwitch(row, function(self)
     if not UI.state.syncing then onClick(self:GetChecked() == true) end
   end)
@@ -98,14 +90,12 @@ local function CreateCheckboxRow(parent, x, y, width, labelText, tooltipText, on
   row:SetScript("OnMouseUp", function(_, button)
     if button == "LeftButton" then check:Click() end
   end)
-  -- Hovering the label lights up the box too.
   row:HookScript("OnEnter", function() check.hover = true check:SetChecked(check.checked) end)
   row:HookScript("OnLeave", function() check.hover = false check:SetChecked(check.checked) end)
   AddTooltip(row, tooltipText, labelText)
   return check
 end
 
--- A row of buttons where exactly one is selected.
 local function CreateSegment(parent, x, y, width, height, entries, onSelect, labelFont, inline)
   local segment = { buttons = {} }
   local gap = 4
@@ -165,23 +155,26 @@ local function CreateSegment(parent, x, y, width, height, entries, onSelect, lab
   return segment
 end
 
--- A dropdown: a button with the icon and name of the chosen entry; a click opens a list with every entry under it.
--- Click an entry to pick it, click anywhere else to close. entries: { key, label, tip, icon, hint }; hint is
--- quiet text on the right of the row in the list, e.g. the options the entry has.
 local menu, catcher
 local function CloseMenu()
-  if menu then menu:Hide() end
+  if menu then
+    if menu.owner then menu.owner.renaming = nil end
+    for _, row in ipairs(menu.rows) do row.Edit:ClearFocus() end
+    menu:Hide()
+  end
   if catcher then catcher:Hide() end
 end
 
 local MENU_ROW = 26
+local ACTION_W = 18
+local OpenMenu
+
 local function BuildMenu()
   catcher = CreateFrame("Button", nil, UIParent)
   catcher:SetFrameStrata("FULLSCREEN_DIALOG")
   catcher:SetAllPoints(UIParent)
   catcher:RegisterForClicks("AnyUp")
   catcher:SetScript("OnClick", CloseMenu)
-  -- the wheel would otherwise scroll the editor under the menu, leaving the menu behind
   catcher:EnableMouseWheel(true)
   catcher:SetScript("OnMouseWheel", CloseMenu)
   menu = CreateFrame("Frame", nil, UIParent)
@@ -196,6 +189,86 @@ local function BuildMenu()
   menu.rows = {}
 end
 
+local function CreateEntryIcon(parent, size)
+  local icon = parent:CreateTexture(nil, "ARTWORK")
+  icon:SetSize(size, size)
+  icon:SetVertexColor(unpack(THEME.ACCENT))
+  local holder = CreateFrame("Frame", nil, parent)
+  holder:SetAllPoints(icon)
+  local view = GH.CreateShapeView(holder, "ARTWORK")
+  function icon.SetEntry(entry)
+    holder:SetShown(entry.drawing ~= nil)
+    icon:SetAlpha(entry.drawing and 0 or 1)
+    if entry.drawing then
+      view.SetDrawing(entry.drawing)
+      view.SetColor(THEME.ACCENT[1], THEME.ACCENT[2], THEME.ACCENT[3])
+    else
+      icon:SetTexture(entry.icon)
+    end
+  end
+  return icon
+end
+
+local function RowAction(row, index)
+  local button = row.Actions[index]
+  if button then return button end
+  button = UI.CreateIconButton(row, 12)
+  button:SetPoint("RIGHT", row, "RIGHT", -6 - (index - 1) * ACTION_W, 0)
+  button:SetScript("OnClick", function(self)
+    local action = self.action
+    if action.confirm and not self.armed then
+      local token = {}
+      self.armed, self.token = true, token
+      self.Paint()
+      Tip.Show(self, "RIGHT", action.title, L("editor_reset_confirm"))
+      C_Timer.After(3, function()
+        if self.token == token then self.armed = false self.Paint() end
+      end)
+      return
+    end
+    self.armed, self.token = false, nil
+    action.onClick()
+  end)
+  AddTooltip(button, function() return button.armed and L("editor_reset_confirm") or button.action.tip end,
+    function() return button.action.title end)
+  row.Actions[index] = button
+  return button
+end
+
+local function CreateRenameBox(row)
+  local box = CreateFrame("EditBox", nil, row)
+  box:SetPoint("LEFT", row.Icon, "RIGHT", 4, 0)
+  box:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+  box:SetHeight(MENU_ROW - 6)
+  box:SetFontObject("GroupHighlightFontHighlightSmall")
+  box:SetAutoFocus(false)
+  box:SetMaxLetters(GH.MAX_DRAWING_NAME)
+  box:SetTextInsets(4, 4, 0, 0)
+  local background = box:CreateTexture(nil, "BACKGROUND")
+  background:SetAllPoints(box)
+  background:SetColorTexture(0, 0, 0, 0.6)
+  box.Border = AddBorder(box, THEME.ACCENT)
+  box:SetScript("OnEnterPressed", function(self)
+    local ok, reason = self.entry.onRename(self:GetText())
+    if not ok then
+      SetBorderColor(self.Border, THEME.DANGER)
+      GH.ShowToast(L(reason))
+      return
+    end
+    self.dropdown.renaming = nil
+    self:ClearFocus()
+    self.dropdown.Refresh()
+  end)
+  box:SetScript("OnEscapePressed", function(self)
+    self.dropdown.renaming = nil
+    self:ClearFocus()
+    self.dropdown.Refresh()
+  end)
+  box:SetScript("OnTextChanged", function(self) SetBorderColor(self.Border, THEME.ACCENT) end)
+  AddTooltip(box, L("draw_tip_name"))
+  return box
+end
+
 local function MenuRow(index)
   local row = menu.rows[index]
   if row then return row end
@@ -203,15 +276,18 @@ local function MenuRow(index)
   row:SetHeight(MENU_ROW)
   row.Background = row:CreateTexture(nil, "BACKGROUND")
   row.Background:SetAllPoints(row)
-  row.Icon = row:CreateTexture(nil, "ARTWORK")
-  row.Icon:SetSize(20, 20)
+  row.Icon = CreateEntryIcon(row, 20)
   row.Icon:SetPoint("LEFT", row, "LEFT", 8, 0)
-  row.Icon:SetVertexColor(unpack(THEME.ACCENT))
   row.Label = row:CreateFontString(nil, "OVERLAY", "GroupHighlightFontHighlightSmall")
   row.Label:SetPoint("LEFT", row.Icon, "RIGHT", 8, 0)
+  row.Label:SetJustifyH("LEFT")
+  row.Label:SetWordWrap(false)
   row.Hint = row:CreateFontString(nil, "OVERLAY", "GroupHighlightFontHighlightSmall")
   row.Hint:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+  row.Actions = {}
+  row.Edit = CreateRenameBox(row)
   row:SetScript("OnEnter", function(self)
+    if self.heading then return end
     if not self.Selected then self.Background:SetColorTexture(unpack(THEME.BUTTON_HOVER)) end
     Tip.Show(self, "RIGHT", self.Label:GetText(), self.tip)
   end)
@@ -223,30 +299,65 @@ local function MenuRow(index)
   return row
 end
 
-local function OpenMenu(dropdown)
+OpenMenu = function(dropdown)
   if not menu then BuildMenu() end
+  if menu.owner and menu.owner ~= dropdown then menu.owner.renaming = nil end
+  menu.owner = dropdown
   for index, entry in ipairs(dropdown.entries) do
     local row = MenuRow(index)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, -1 - (index - 1) * MENU_ROW)
     row:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, -1 - (index - 1) * MENU_ROW)
-    row.Icon:SetTexture(entry.icon)
-    row.Label:SetText(entry.label)
+    row.heading = entry.heading
+    row.Icon.SetEntry(entry)
+    row.Label:SetText(entry.heading and entry.label:upper() or entry.label)
     row.tip = entry.tip
-    row.Selected = entry.key == dropdown.selected
+    row.Selected = entry.key ~= nil and entry.key == dropdown.selected
     row.Background:SetColorTexture(unpack(row.Selected and THEME.BUTTON_ON or { 0, 0, 0, 0 }))
-    if row.Selected then row.Label:SetTextColor(unpack(THEME.ON_TEXT)) else row.Label:SetTextColor(1, 1, 1, 1) end
+    if row.Selected then
+      row.Label:SetTextColor(unpack(THEME.ON_TEXT))
+    elseif entry.heading then
+      row.Label:SetTextColor(unpack(THEME.MUTED))
+    else
+      row.Label:SetTextColor(1, 1, 1, 1)
+    end
+    row.Label:ClearAllPoints()
+    row.Label:SetPoint("LEFT", row, "LEFT", entry.heading and 10 or 36, 0)
+    row.Label:SetPoint("RIGHT", row, "RIGHT", -8 - #(entry.actions or {}) * ACTION_W, 0)
     row.Hint:SetText(entry.hint or "")
     row.Hint:SetTextColor(unpack(THEME.MUTED))
     row.Hint:SetAlpha(row.Selected and 1 or 0.8)
+    local renaming = entry.key ~= nil and dropdown.renaming == entry.key
+    for _, button in ipairs(row.Actions) do button:Hide() button.armed, button.token = false, nil end
+    for actionIndex, action in ipairs(entry.actions or {}) do
+      local button = RowAction(row, actionIndex)
+      button.action = action
+      button.Icon:SetTexture(action.icon)
+      button.Paint()
+      button:SetShown(not renaming)
+    end
+    row.Label:SetShown(not renaming)
+    row.Edit:SetShown(renaming)
+    row.Edit.entry, row.Edit.dropdown = entry, dropdown
+    if renaming and not row.Edit:HasFocus() then
+      row.Edit:SetText(entry.label)
+      row.Edit:SetFocus()
+      row.Edit:HighlightText()
+    elseif not renaming then
+      row.Edit:ClearFocus()
+    end
     row:SetScript("OnClick", function()
+      if entry.heading or renaming then return end
       CloseMenu()
       dropdown.onSelect(entry.key)
     end)
     row:Show()
   end
-  for index = #dropdown.entries + 1, #menu.rows do menu.rows[index]:Hide() end
-  menu:SetSize(dropdown.button:GetWidth(), #dropdown.entries * MENU_ROW + 2)
+  for index = #dropdown.entries + 1, #menu.rows do
+    menu.rows[index].Edit:ClearFocus()
+    menu.rows[index]:Hide()
+  end
+  menu:SetSize(dropdown.menuWidth or dropdown.button:GetWidth(), #dropdown.entries * MENU_ROW + 2)
   menu:ClearAllPoints()
   menu:SetPoint("TOPLEFT", dropdown.button, "BOTTOMLEFT", 0, -2)
   catcher:Show()
@@ -262,10 +373,8 @@ local function CreateDropdown(parent, x, y, width, height, entries, onSelect)
   button.Background:SetAllPoints(button)
   button.Background:SetColorTexture(unpack(THEME.BUTTON))
   button.Border = AddBorder(button, THEME.BORDER)
-  button.Icon = button:CreateTexture(nil, "ARTWORK")
-  button.Icon:SetSize(24, 24)
+  button.Icon = CreateEntryIcon(button, 24)
   button.Icon:SetPoint("LEFT", button, "LEFT", 8, 0)
-  button.Icon:SetVertexColor(unpack(THEME.ACCENT))
   button.Label = button:CreateFontString(nil, "OVERLAY", "GroupHighlightFontHighlightSmall")
   button.Label:SetPoint("LEFT", button.Icon, "RIGHT", 8, 0)
   button.Caret = button:CreateTexture(nil, "ARTWORK")
@@ -273,6 +382,9 @@ local function CreateDropdown(parent, x, y, width, height, entries, onSelect)
   button.Caret:SetPoint("RIGHT", button, "RIGHT", -10, 0)
   button.Caret:SetTexture(GH.Media.Chevron1)
   button.Caret:SetVertexColor(unpack(THEME.MUTED))
+  button.Label:SetPoint("RIGHT", button.Caret, "LEFT", -6, 0)
+  button.Label:SetJustifyH("LEFT")
+  button.Label:SetWordWrap(false)
   button:SetScript("OnEnter", function(self) SetBorderColor(self.Border, THEME.ACCENT) end)
   button:SetScript("OnLeave", function(self) SetBorderColor(self.Border, THEME.BORDER) end)
   button:SetScript("OnClick", function()
@@ -281,17 +393,23 @@ local function CreateDropdown(parent, x, y, width, height, entries, onSelect)
   dropdown.button = button
   function dropdown.SetSelected(key)
     dropdown.selected = key
-    for _, entry in ipairs(entries) do
+    for _, entry in ipairs(dropdown.entries) do
       if entry.key == key then
-        button.Icon:SetTexture(entry.icon)
+        button.Icon.SetEntry(entry)
         button.Label:SetText(entry.label)
       end
     end
   end
+  function dropdown.Refresh()
+    if menu and menu:IsShown() and menu.owner == dropdown then OpenMenu(dropdown) end
+  end
+  function dropdown.StartRename(key)
+    dropdown.renaming = key
+    dropdown.Refresh()
+  end
   return dropdown
 end
 
--- onChange(key, value) is called when the player moves it.
 local function CreateSlider(parent, x, y, width, key, minValue, maxValue, labelKey, tipKey, onChange)
   local holder = CreateFrame("Frame", nil, parent)
   holder:SetSize(width, 40)
@@ -334,7 +452,6 @@ local function CreateSlider(parent, x, y, width, key, minValue, maxValue, labelK
     Show(value)
     if not UI.state.syncing then onChange(key, value) end
   end)
-  -- the whole row (the name, the value and the bar) shows the tooltip, hanging on the row
   holder:EnableMouse(true)
   AddTooltip(holder, L(tipKey), L(labelKey))
   AddTooltip(slider, L(tipKey), L(labelKey), holder)
