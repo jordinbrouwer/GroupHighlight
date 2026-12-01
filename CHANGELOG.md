@@ -1,7 +1,9 @@
 # Changelog
 Written by the release pipeline from the commits; see `CONTRIBUTING.md`.
 
-## [Unreleased](https://github.com/jordinbrouwer/GroupHighlight/compare/1.4.1...master)
+## [Unreleased](https://github.com/jordinbrouwer/GroupHighlight/compare/1.5.0...master)
+
+## [1.5.0 (2026-12-01)](https://github.com/jordinbrouwer/GroupHighlight/releases/tag/1.5.0)
 
 ### Added
 - The shape Drawing: draw your own pictures in the Draw window next to the editor, up to 64×64 pixels with a colour per pixel (or the player colour), and keep them by name under My drawings in the shape dropdown, for Look or for one player. Rename, copy and delete them there; a Target is there to start with.
