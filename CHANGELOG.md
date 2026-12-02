@@ -1,7 +1,16 @@
 # Changelog
 Written by the release pipeline from the commits; see `CONTRIBUTING.md`.
 
-## [Unreleased](https://github.com/jordinbrouwer/GroupHighlight/compare/1.5.0...master)
+## [Unreleased](https://github.com/jordinbrouwer/GroupHighlight/compare/1.6.0...master)
+
+## [1.6.0 (2026-12-02)](https://github.com/jordinbrouwer/GroupHighlight/releases/tag/1.6.0)
+
+### Added
+- A bar at the top of the editor with Enabled, Show (Nobody, Party, Raid), Me and Target; boxes that do nothing are hidden. ([bcfe6d6](https://github.com/jordinbrouwer/GroupHighlight/commit/bcfe6d62a487e18edb16194542276bde283dd882))
+
+### Fixed
+- In a raid, Party only puts arrows above your own group. ([96d79af](https://github.com/jordinbrouwer/GroupHighlight/commit/96d79af50f9f3ab39211f7482667f037f1d303df))
+- Names show with a space, as in the game. ([41e3c4b](https://github.com/jordinbrouwer/GroupHighlight/commit/41e3c4bf1408a6861805297f18b8e310a9fb331e))
 
 ## [1.5.0 (2026-12-01)](https://github.com/jordinbrouwer/GroupHighlight/releases/tag/1.5.0)
 
