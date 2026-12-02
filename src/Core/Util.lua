@@ -13,6 +13,15 @@ GH.IsTrue = function(fn, ...)
   return GH.Safe(fn, ...) == true
 end
 
+-- In a raid, "your group" is your own subgroup; UnitInParty is true for the whole raid there.
+GH.InMyGroup = function(unit)
+  if not (IsInRaid and IsInRaid()) then return GH.IsTrue(UnitInParty, unit) end
+  if UnitInSubgroup then return GH.IsTrue(UnitInSubgroup, unit) end
+  local mine, theirs = GH.Safe(UnitInRaid, "player"), GH.Safe(UnitInRaid, unit)
+  if not mine or not theirs then return false end
+  return select(3, GetRaidRosterInfo(mine)) == select(3, GetRaidRosterInfo(theirs))
+end
+
 GH.ToHex = function(r, g, b)
   return ("%02X%02X%02X"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
 end

@@ -148,7 +148,7 @@ local function ShouldHighlight(unit)
   if options and options.ShowTarget and IsTrue(UnitIsUnit, unit, "target") then return true end
   if not IsTrue(UnitIsPlayer, unit) then return false end
   if IsTrue(UnitIsUnit, unit, "player") then return false end
-  if IsTrue(UnitInParty, unit) then return true end
+  if GH.InMyGroup(unit) then return true end
   return GetMode() == "raid" and Safe(UnitInRaid, unit) ~= nil
 end
 

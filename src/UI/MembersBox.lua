@@ -21,7 +21,11 @@ local memberList, memberScroll, updateMemberBar
 local function GroupUnits()
   local units = {}
   if IsInRaid and IsInRaid() then
-    for index = 1, GetNumGroupMembers() do units[#units + 1] = "raid" .. index end
+    local wholeRaid = GH.GetMode() == "raid"
+    for index = 1, GetNumGroupMembers() do
+      local unit = "raid" .. index
+      if wholeRaid or GH.InMyGroup(unit) then units[#units + 1] = unit end
+    end
   else
     units = { "player", "party1", "party2", "party3", "party4" }
   end
