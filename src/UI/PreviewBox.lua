@@ -41,7 +41,7 @@ function UI.UpdatePreview()
     r, g, b = GH.GetColor("player")
     name = GetUnitName("player", true) or UnitName("player") or ""
   end
-  preview.Name:SetText(name)
+  preview.Name:SetText(GH.ShowName(name))
   preview.Name:SetTextColor(r, g, b)
   local shown = member and member.name or GH.GetMemberName("player")
   local size, lift = GH.GetMemberSize(shown)

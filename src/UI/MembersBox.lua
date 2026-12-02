@@ -108,7 +108,7 @@ local function ShowMember(index, entry, options)
   row.Band:SetColorTexture(1, 1, 1, index % 2 == 1 and 0.035 or 0)
   row:ClearAllPoints()
   row:SetPoint("TOPLEFT", memberList, "TOPLEFT", 0, -(index - 1) * LAYOUT.ROW_H)
-  row.Label:SetText(entry.name)
+  row.Label:SetText(GH.ShowName(entry.name))
   local r, g, b = entry.r, entry.g, entry.b
   if not r then
     local color = options.MemberColors and options.MemberColors[entry.name]

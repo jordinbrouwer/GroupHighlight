@@ -22,6 +22,11 @@ GH.InMyGroup = function(unit)
   return select(3, GetRaidRosterInfo(mine)) == select(3, GetRaidRosterInfo(theirs))
 end
 
+-- Names are stored as "First-Last"; the game shows them with a space ("Vireny Qt").
+GH.ShowName = function(name)
+  return (name:gsub("%-", " "))
+end
+
 GH.ToHex = function(r, g, b)
   return ("%02X%02X%02X"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
 end
