@@ -144,8 +144,9 @@ local selfArrow
 
 local function ShouldHighlight(unit)
   local options = GetOptions()
-  if not unit or GetMode() == "off" then return false end
+  if not unit or not GH.IsEnabled() then return false end
   if options and options.ShowTarget and IsTrue(UnitIsUnit, unit, "target") then return true end
+  if GetMode() == "off" then return false end
   if not IsTrue(UnitIsPlayer, unit) then return false end
   if IsTrue(UnitIsUnit, unit, "player") then return false end
   if GH.InMyGroup(unit) then return true end
@@ -215,7 +216,7 @@ end
 local function UpdateSelfArrow()
   local options = GetOptions()
   if not selfArrow then return end
-  if not options or not options.ShowSelf or options.Mode == "off" then
+  if not options or not options.ShowSelf or options.Enabled == false then
     selfArrow:Hide()
     return
   end

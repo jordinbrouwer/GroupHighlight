@@ -26,7 +26,7 @@ UI/Tooltip.lua
 UI/Toast.lua
 UI/Controls.lua
 UI/Scroll.lua
-UI/WhoBox.lua
+UI/TopBar.lua
 UI/LookBox.lua
 UI/PreviewBox.lua
 UI/MembersBox.lua

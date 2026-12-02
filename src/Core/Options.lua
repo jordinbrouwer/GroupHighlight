@@ -4,6 +4,7 @@ local GetOptions = GH.GetOptions
 GH.Modes = { "off", "party", "raid" }
 
 GH.Defaults = {
+  Enabled = true,
   Mode = "party",
   ShowSelf = false,
   ShowTarget = false,
@@ -19,7 +20,7 @@ GH.Defaults = {
 }
 
 GH.Sections = {
-  who = { "Mode", "ShowSelf", "ShowTarget" },
+  who = { "Enabled", "Mode", "ShowSelf", "ShowTarget" },
   look = { "Shape", "Filled", "ChevronCount", "ChevronFade", "DrawingId", "ArrowSize", "Lift" },
   members = { "MemberColors", "MemberShapes" },
 }
@@ -36,6 +37,11 @@ end
 GH.GetMode = function()
   local options = GetOptions()
   return options and options.Mode or "off"
+end
+
+GH.IsEnabled = function()
+  local options = GetOptions()
+  return options ~= nil and options.Enabled ~= false
 end
 
 GH.IsValidMode = function(mode)
@@ -70,8 +76,6 @@ end
 
 GH.SetMode = function(mode)
   if not GH.IsValidMode(mode) then return false end
-  local options = GetOptions()
-  if options and mode == "off" and options.Mode ~= "off" then options.LastMode = options.Mode end
   GH.SetOption("Mode", mode)
   return true
 end
@@ -80,17 +84,9 @@ GH.ToggleEnabled = function()
   local options = GetOptions()
   if not options then return end
   local L = GH.Loc
-  if options.Mode ~= "off" then
-    GH.SetMode("off")
-    GH.ShowToast(L("toggle_message"):format(L("mode_off")))
-    return
-  end
-  local mode = options.LastMode
-  if not mode or mode == "off" or not GH.IsValidMode(mode) then
-    mode = GH.Defaults.Mode
-  end
-  GH.SetMode(mode)
-  GH.ShowToast(L("toggle_message"):format(L("mode_" .. mode)))
+  local enabled = not GH.IsEnabled()
+  GH.SetOption("Enabled", enabled)
+  GH.ShowToast(L("toggle_message"):format(L(enabled and "state_on" or "state_off")))
 end
 
 GH.SetMemberColor = function(name, r, g, b)
@@ -138,7 +134,6 @@ GH.ResetSection = function(section)
   for _, key in ipairs(keys) do
     options[key] = CopyValue(GH.Defaults[key])
   end
-  if section == "who" then options.LastMode = nil end
   if section == "members" then
     if GH.CloseColorPicker then GH.CloseColorPicker(true) end
     if GH.CloseShapePicker then GH.CloseShapePicker(true) end
@@ -146,7 +141,7 @@ GH.ResetSection = function(section)
   NotifyChanged("Defaults")
 end
 
-local DB_VERSION = 3
+local DB_VERSION = 4
 
 local function MigrateStyle(options)
   local style = options.Style
@@ -172,10 +167,21 @@ local function MigrateFilled(options)
   options.TriangleFilled = nil
 end
 
+-- Before Enabled existed, Off switched the whole addon off; it now means "no group".
+local function MigrateEnabled(options)
+  if options.Enabled == nil and options.Mode == "off" then
+    options.Enabled = false
+    local last = options.LastMode
+    options.Mode = (last and last ~= "off" and GH.IsValidMode(last)) and last or GH.Defaults.Mode
+  end
+  options.LastMode = nil
+end
+
 local function Migrate(options)
   if (options.DbVersion or 0) >= DB_VERSION then return end
   MigrateStyle(options)
   MigrateFilled(options)
+  MigrateEnabled(options)
   options.DbVersion = DB_VERSION
 end
 

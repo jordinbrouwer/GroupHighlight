@@ -25,7 +25,7 @@ GH.ApplyFriendlyPlates = function()
   end
   pendingCVars = false
   local wanted = {}
-  if GH.GetMode() ~= "off" and not InNoArrowInstance() then
+  if GH.IsEnabled() and GH.GetMode() ~= "off" and not InNoArrowInstance() then
     for _, name in ipairs(PLAYER_CVARS) do wanted[name] = true end
   end
   local function Apply(name)

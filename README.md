@@ -10,13 +10,15 @@ Put an arrow above your party and raid members so you can find them in a crowd. 
 
 ### Editor
 
-<img src="docs/images/1-editor.png" alt="Editor: a header band with the logo, and boxes for who gets an arrow, the look, a preview and the members, with the amber warning at the bottom." width="320">
+<img src="docs/images/1-editor.png" alt="Editor: a header band with the logo, a bar with Enabled and who gets an arrow, and boxes for the look, a preview and the members, with the amber warning at the bottom." width="320">
 
 - `/gh` or `/grouphighlight`: open the editor. Type it again (or press Esc) to close it.
 - Drag the header band (with the logo and the name) to move the window. Everything you change shows up in the game world immediately, and the position of the window is kept.
-- The editor has four boxes: **Who gets an arrow**, **Look**, **Preview** and **Members**. Hover over any option for a tooltip.
-- **Who gets an arrow**: Off, Party (everyone in your party except yourself) or Party + Raid. **Also above yourself** and **Also above your target** are separate switches. Off turns every arrow off, also those above yourself and your target.
-- **Reset**: the boxes Who gets an arrow, Look and Members have a small reset icon next to their title that puts only that box back to its defaults. Click it twice: the first click shows **Click again** in red for three seconds.
+- At the top is a bar with who gets an arrow; below it are the boxes **Look**, **Preview** and **Members**. Hover over any option for a tooltip.
+- **Enabled** turns every arrow on or off, also above yourself and your target. While it is off, only the bar is shown.
+- **Show**: Nobody, Party (your party except yourself; in a raid your own group) or Raid (everyone in the raid). **Me** and **Target** are separate switches that also work with Nobody.
+- Boxes that do nothing right now are hidden: with Nobody and both switches off, Look, Preview and Members; with Nobody and without Me, Members. A narrow window puts the bar on two lines.
+- **Reset**: the boxes Look and Members have a small reset icon next to their title that puts only that box back to its defaults. Click it twice: the first click shows **Click again** in red for three seconds.
 - The amber band at the bottom says that arrows don't work above friendly players inside dungeons and raids.
 - Close the window with the cross in the header band.
 
@@ -40,7 +42,7 @@ Put an arrow above your party and raid members so you can find them in a crowd. 
 <img src="docs/images/3-members.png" alt="Members: a table with a name, a shape and a colour swatch per group member." width="320">
 
 - Arrows use the class colour by default.
-- The table lists your party (in a raid: everyone in the raid), with yourself only when **Also above yourself** is on. With more than five names it scrolls.
+- The table lists the players who get an arrow: your party (in a raid your own group), with Raid everyone in the raid, and with Nobody only yourself. You are in it only when **Me** is on. With more than five names it scrolls.
 - Left-click a swatch to open the colour picker for that player, right-click to go back to the class colour.
 - The Look column gives a player their own shape: left-click to open the shape picker, right-click to go back to the shape from Look.
 - A chosen colour or shape is remembered by name and realm, the same on all your characters.
@@ -73,8 +75,8 @@ Put an arrow above your party and raid members so you can find them in a crowd. 
 ### Key binding
 
 - Settings > Keybindings > AddOns > GroupHighlight has **Turn the arrows on or off**. Bind a key to it yourself.
-- Pressing it sets the mode to Off. Pressing it again brings back the mode you had before, for example Party + Raid, and not the default mode. The other options stay as they are.
-- Each press shows the new mode in a toast at the top of the screen, for example "Highlight: Off.". Click a toast to close it.
+- Pressing it switches **Enabled** off or back on. The other options stay as they are.
+- Each press shows the new state in a toast at the top of the screen, for example "Highlight: Off.". Click a toast to close it.
 
 ### Settings panel
 
@@ -83,7 +85,7 @@ Put an arrow above your party and raid members so you can find them in a crowd. 
 ### Limitations
 
 - **Arrows need nameplates.** An arrow only appears above a unit that has a visible nameplate. Units without one (objects, units out of nameplate range or out of view) get no arrow.
-- **Friendly nameplates.** Only the party and raid modes change nameplate settings: while one is active, the `nameplateShowFriends`, `nameplateShowFriendlyPlayers` and `nameplateShowAll` CVars are turned on, and your previous values are restored when you select Off. The previous values are kept per character. CVar changes wait until combat ends; a change the game refuses is tried again later.
+- **Friendly nameplates.** Only the party and raid modes change nameplate settings: while one is active, the `nameplateShowFriends`, `nameplateShowFriendlyPlayers` and `nameplateShowAll` CVars are turned on, and your previous values are restored when you select Nobody or turn Enabled off. The previous values are kept per character. CVar changes wait until combat ends; a change the game refuses is tried again later.
 - **Dungeons and raids.** The game blocks addons from friendly nameplates there, so arrows above other players cannot be shown. Friendly nameplates are therefore not turned on inside dungeons, raids and scenarios: your own setting comes back on entering and the addon's again on leaving. Raid markers are no alternative: placing them is a protected action that addons are not allowed to do.
 - **Your target.** Works for players and enemies, and for friendly NPCs when you have friendly NPC nameplates turned on in the game's nameplate settings. The target option never changes your nameplate settings, and its tooltip shows which case applies.
 - **Yourself.** You have no nameplate, and addons cannot read the screen position of a character, so the arrow above yourself sits at a fixed spot above the screen centre and scales with the camera zoom.

@@ -135,7 +135,10 @@ local function BuildGrip(frame)
     end
     frame:StopMovingOrSizing()
     frame.sizing = false
-    if options then options.EditorSize = { math.floor(frame:GetWidth() + 0.5), math.floor(frame:GetHeight() + 0.5) } end
+    local height = math.floor(frame:GetHeight() + 0.5)
+    -- A height dragged to the full content is kept as "fit" (nil), not as a number.
+    if S.fitHeight and height >= S.fitHeight - 1 then height = nil end
+    if options then options.EditorSize = { math.floor(frame:GetWidth() + 0.5), height } end
     SavePosition()
     UI.Relayout()
   end)
