@@ -42,7 +42,6 @@ UI.THEME = {
 }
 
 UI.LAYOUT = {
-  MARGIN = 16,
   COLUMN = 300,
   HEADER = 47,
   ROW_H = 20,
@@ -52,7 +51,6 @@ UI.LAYOUT = {
   TOP = 10,
   COLUMN_GAP = 8,
   MIN_HEIGHT = 220,
-  MAX_WIDTH = 760,
   BOX_INDENT = 8,
   BOX_BOTTOM = 6,
   BOX_GAP = 4,

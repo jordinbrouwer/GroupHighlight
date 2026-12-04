@@ -4,10 +4,10 @@ Contributions are welcome.
 
 ## How to contribute
 
-1. Fork the repository and create a branch from `master`.
+1. Fork the repository and create a branch from `main`.
 2. Make one feature or fix per pull request, and follow the existing code style.
 3. Run the checks (see below).
-4. Open a pull request against `master`. The checks run on it automatically.
+4. Open a pull request against `main`. The checks run on it automatically.
 
 ## Guidelines
 
@@ -34,7 +34,7 @@ The load order is the file list in `src/GroupHighlight.toc`.
 - `src/UI/`: the windows. Every file takes its tools from the `UI` table.
   - `Base.lua`: the `UI` table, shared state, colours (`THEME`), sizes (`LAYOUT`), fonts and line helpers.
   - `Widgets.lua`, `Tooltip.lua`, `Toast.lua`, `Controls.lua`, `Scroll.lua`: the building blocks (window frame, header band, switch, button, swatch, tooltip, toasts, box, segment, slider, reset icon, scroll bar).
-  - `WhoBox.lua`, `LookBox.lua`, `PreviewBox.lua`, `MembersBox.lua`, `WarningStrip.lua`: one file per box of the editor, and the amber warning band.
+  - `TopBar.lua`, `LookBox.lua`, `PreviewBox.lua`, `MembersBox.lua`, `WarningStrip.lua`: the bar at the top (Enabled, Show, Me and Target), one file per box of the editor, and the amber warning band.
   - `Canvas.lua` builds the boxes and fills them from the settings; `Layout.lua` places them in one or two columns and sets the window height.
   - `ColorMath.lua` and `ColorPicker.lua`: the colour picker. `ShapePicker.lua`: the shape picker per party member (it reuses the shape controls of `LookBox.lua`). `DrawWindow.lua`: the Draw window (the grid with zoom, the size and the colours; drawings are picked, renamed, copied and deleted in the shape dropdown of `LookBox.lua`).
   - `Window.lua`: the editor window (frame, header, scroll area, grip, opening and closing). `SettingsPage.lua`: the page under Settings > AddOns.
@@ -43,7 +43,7 @@ The load order is the file list in `src/GroupHighlight.toc`.
 Rules of thumb:
 
 - Colours and sizes live in `UI/Base.lua`, texts in `Locale/enUS.lua`, picture paths in `Core/Core.lua`.
-- A new setting goes in `Core/Options.lua` (its default and the section it belongs to), in the box where it shows (`UI/WhoBox.lua` or `UI/LookBox.lua`, in both the build and the sync function) and in the locale.
+- A new setting goes in `Core/Options.lua` (its default and the section it belongs to), in the box where it shows (`UI/TopBar.lua` or `UI/LookBox.lua`, in both the build and the sync function) and in the locale.
 - A new shape needs its picture in `Media/` (128×128, 32-bit TGA, white with a soft glow; an `...Outline` version when it can be an outline), an entry in `GH.Media` (`Core/Core.lua`), in `TEXTURES` and `GH.Shapes` (`Core/Highlight.lua`), and `shape_<key>` and `shape_tip_<key>` in the locale. The dropdown in Look picks it up by itself.
 - Renamed or removed settings are handled in `Migrate` in `Core/Options.lua`; raise `DB_VERSION` with them.
 
@@ -56,11 +56,11 @@ The checks live in [wow-addon-ci](https://github.com/jordinbrouwer/wow-addon-ci)
 
 ## Releases (maintainers)
 
-A `feat`, `fix` or breaking commit in `src/` on `master` releases automatically: the pipeline writes the changelog, tags the version and publishes it to GitHub and CurseForge. **Actions > Pipeline > Run workflow** on `master` can force a `patch`, `minor` or `major` release.
+A `feat`, `fix` or breaking commit in `src/` on `main` releases automatically: the pipeline writes the changelog, tags the version and publishes it to GitHub and CurseForge. **Actions > Pipeline > Run workflow** on `main` can force a `patch`, `minor` or `major` release.
 
 Descriptions, website and images on GitHub and CurseForge can only be changed on their websites. The pipeline compares them with the code and, when they differ, shows a warning and a summary with what to paste.
 
 Repository setup:
 
 - Secrets `CF_API_TOKEN` and `CF_PROJECT_ID` for the CurseForge upload.
-- `github-actions` must be allowed to push to `master` (for the release commit and the README release block).
+- `github-actions` must be allowed to push to `main` (for the release commit and the README release block).

@@ -111,11 +111,9 @@ local function ShowMember(index, entry, options)
   row:ClearAllPoints()
   row:SetPoint("TOPLEFT", memberList, "TOPLEFT", 0, -(index - 1) * LAYOUT.ROW_H)
   row.Label:SetText(GH.ShowName(entry.name))
-  local r, g, b = entry.r, entry.g, entry.b
-  if not r then
-    local color = options.MemberColors and options.MemberColors[entry.name]
-    if color then r, g, b = color.r, color.g, color.b else r, g, b = GetClassColor(entry.unit) end
-  end
+  local r, g, b
+  local color = options.MemberColors and options.MemberColors[entry.name]
+  if color then r, g, b = color.r, color.g, color.b else r, g, b = GetClassColor(entry.unit) end
   row.Label:SetTextColor(r, g, b)
   row.Swatch.Color:SetColorTexture(r, g, b)
   row.Shape.View.SetLook(GH.GetShownLook(entry.name))

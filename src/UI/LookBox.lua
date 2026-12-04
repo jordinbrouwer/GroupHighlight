@@ -63,10 +63,10 @@ function UI.CreateShapeControls(parent, x, y, width, onChange)
     }
   end
   local rowY = -DROPDOWN_H - 8
-  local drawButton = UI.FlatChip(area, L("drawing_open"), DRAW_W, false, function()
+  local drawButton = UI.FlatChip(area, L("drawing_open"), DRAW_W, DROPDOWN_H, nil, L("drawing_tip_open"))
+  drawButton:SetScript("OnClick", function()
     GH.OpenDrawWindow(controls.look.DrawingId)
-  end, L("drawing_tip_open"))
-  drawButton:SetHeight(DROPDOWN_H)
+  end)
   drawButton:SetPoint("TOPLEFT", area, "TOPLEFT", width - DRAW_W, 0)
   local filledCheck = CreateCheckboxRow(area, 0, rowY, width, L("option_Filled"), L("option_tip_Filled"), function(value)
     onChange("Filled", value)

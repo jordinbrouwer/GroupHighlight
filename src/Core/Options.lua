@@ -20,7 +20,6 @@ GH.Defaults = {
 }
 
 GH.Sections = {
-  who = { "Enabled", "Mode", "ShowSelf", "ShowTarget" },
   look = { "Shape", "Filled", "ChevronCount", "ChevronFade", "DrawingId", "ArrowSize", "Lift" },
   members = { "MemberColors", "MemberShapes" },
 }

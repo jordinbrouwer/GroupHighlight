@@ -226,15 +226,15 @@ local function BuildColors(y)
   white:SetPoint("TOPLEFT", ui.player, "TOP", 0, -3)
   white:SetPoint("BOTTOMRIGHT", ui.player, "BOTTOMRIGHT", -3, 3)
   white:SetColorTexture(1, 1, 1, 1)
-  ui.more = UI.FlatChip(window, "+", DRAW.SWATCH, false, function()
+  ui.more = UI.FlatChip(window, "+", DRAW.SWATCH, DRAW.SWATCH, nil, L("draw_tip_more_colors"))
+  ui.more:SetScript("OnClick", function()
     local r, g, b = 1, 1, 1
     if state.color ~= PLAYER then r, g, b = HexToRGB(state.color) end
     GH.OpenColorPickerFor(r, g, b, function(red, green, blue)
       state.color = RGBToHex(red, green, blue)
       RefreshEditor()
     end, window)
-  end, L("draw_tip_more_colors"))
-  ui.more:SetHeight(DRAW.SWATCH)
+  end)
 end
 
 local function RefreshColors()
@@ -340,15 +340,15 @@ local function Build()
   footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", DRAW.MARGIN, DRAW.FOOTER)
   footer:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -DRAW.MARGIN, DRAW.FOOTER)
   UI.OnePixel(footer, true)
-  local cancel = UI.FlatChip(window, L("picker_cancel"), 80, false, function() window:Hide() end)
+  local cancel = UI.FlatChip(window, L("picker_cancel"), 80, 22)
+  cancel:SetScript("OnClick", function() window:Hide() end)
   cancel:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", DRAW.MARGIN, 7)
-  cancel:SetHeight(22)
-  local okay = UI.FlatChip(window, L("picker_okay"), 80, true, function()
+  local okay = UI.FlatChip(window, L("picker_okay"), 80, 22, "primary")
+  okay:SetScript("OnClick", function()
     state.accepted = true
     window:Hide()
   end)
   okay:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -DRAW.MARGIN, 7)
-  okay:SetHeight(22)
 
   window:SetScript("OnHide", function()
     stroke, ui.pan = nil, nil

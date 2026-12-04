@@ -23,11 +23,11 @@ local function BuildPanel()
   desc:SetJustifyH("LEFT")
   desc:SetText(L("panel_description"))
 
-  local open = UI.FlatChip(panel, L("panel_button_open"), 280, false, function()
+  local open = UI.FlatChip(panel, L("panel_button_open"), 280, 30)
+  open:SetScript("OnClick", function()
     if SettingsPanel and HideUIPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
     GH.OpenOptions()
   end)
-  open:SetHeight(30)
   open:SetPoint("CENTER", panel, "CENTER", 0, 0)
 
   local hint = panel:CreateFontString(nil, "OVERLAY", "GroupHighlightFontNormalSmall")

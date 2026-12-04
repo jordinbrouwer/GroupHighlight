@@ -99,9 +99,10 @@ function UI.FlatSwitch(parent, onClick)
   return box
 end
 
-function UI.FlatChip(parent, text, width, primary, onClick, tooltipText)
+function UI.FlatChip(parent, text, width, height, style, tooltipText)
+  local primary = style == "primary"
   local button = CreateFrame("Button", nil, parent)
-  button:SetSize(width, 28)
+  button:SetSize(width, height)
   button.Background = button:CreateTexture(nil, "BACKGROUND")
   button.Background:SetAllPoints(button)
   button.Border = UI.AddBorder(button, primary and THEME.ACCENT or THEME.BORDER)
@@ -123,7 +124,6 @@ function UI.FlatChip(parent, text, width, primary, onClick, tooltipText)
   end)
   button:SetScript("OnMouseDown", function() button.Label:SetPoint("CENTER", button, "CENTER", 0, -1) end)
   button:SetScript("OnMouseUp", function() button.Label:SetPoint("CENTER", button, "CENTER", 0, 0) end)
-  button:SetScript("OnClick", onClick)
   if tooltipText then UI.AddTooltip(button, tooltipText, text) end
   return button
 end
