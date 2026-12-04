@@ -61,7 +61,6 @@ local function Anchor(frame, point, relative, relativePoint, x, y)
   frame:SetPoint(point, relative, relativePoint, x, y)
 end
 
--- Places the bar at (x, y) within width avail; on two lines when it does not fit. Returns the y below it.
 function UI.PlaceTopBar(x, y, avail)
   local parent = enabledBox:GetParent()
   local title = groupBox.Title
@@ -79,7 +78,6 @@ function UI.PlaceTopBar(x, y, avail)
     Anchor(selfRow, "RIGHT", targetRow, "LEFT", -12, 0)
     return y - BAR_H - LAYOUT.BOX_GAP
   end
-  -- Narrow, as in AutomaticRoleCheck: a compact Enabled box, then everything left-aligned on two lines.
   Anchor(enabledBox, "TOPLEFT", parent, "TOPLEFT", x, y)
   enabledBox:SetWidth(ENABLED_W)
   local y2 = y - BAR_H - LAYOUT.BOX_GAP
