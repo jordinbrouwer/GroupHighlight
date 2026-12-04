@@ -1,7 +1,12 @@
 # Changelog
 Written by the release pipeline from the commits; see `CONTRIBUTING.md`.
 
-## [Unreleased](https://github.com/jordinbrouwer/GroupHighlight/compare/1.6.0...master)
+## [Unreleased](https://github.com/jordinbrouwer/GroupHighlight/compare/1.6.1...master)
+
+## [1.6.1 (2026-12-04)](https://github.com/jordinbrouwer/GroupHighlight/releases/tag/1.6.1)
+
+### Fixed
+- Nameplates come back on logout, and drawings, the colour picker, member colours and target colours behave again. ([7e8637d](https://github.com/jordinbrouwer/GroupHighlight/commit/7e8637d1aa168ffeadffc0465c014c4c95d91e6a))
 
 ## [1.6.0 (2026-12-02)](https://github.com/jordinbrouwer/GroupHighlight/releases/tag/1.6.0)
 
