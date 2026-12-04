@@ -66,6 +66,12 @@ GH.On("ADDON_LOADED", function(addonName)
   if options then options.CVarRestore = nil end
 end)
 
+GH.On("PLAYER_LOGOUT", function()
+  local originals = Originals()
+  if not originals or not C_CVar or not C_CVar.SetCVar or InCombatLockdown() then return end
+  for name, value in pairs(originals) do pcall(C_CVar.SetCVar, name, value) end
+end)
+
 GH.On("PLAYER_REGEN_ENABLED", function()
   if pendingCVars then GH.Highlight_Refresh() end
 end)

@@ -160,8 +160,8 @@ local function CreateArrow(parent)
   return frame
 end
 
-local function ApplyLook(frame, unit)
-  local name = GH.GetMemberName(unit)
+local function ApplyLook(frame, unit, token)
+  local name = GH.GetMemberName(unit, token)
   frame.View.SetLook(GH.GetShownLook(name))
   local size, lift = GH.GetMemberSize(name)
   frame:SetSize(size, size)
@@ -193,10 +193,11 @@ local function UpdatePlate(plate, unit)
       arrow = AcquireArrow(plate)
       arrows[plate] = arrow
     end
-    local lift = ApplyLook(arrow, unit)
+    local token = GH.GroupTokenFor(unit) or false
+    local lift = ApplyLook(arrow, unit, token)
     arrow:ClearAllPoints()
     arrow:SetPoint("BOTTOM", plate, "CENTER", 0, lift)
-    local colored, r, g, b = pcall(GetColor, unit)
+    local colored, r, g, b = pcall(GetColor, unit, token)
     if not colored then r, g, b = DEFAULT_COLOR[1], DEFAULT_COLOR[2], DEFAULT_COLOR[3] end
     arrow.View.SetColor(r, g, b)
   else

@@ -39,7 +39,7 @@ local function ListEntries(options)
   local seen = {}
   for _, unit in ipairs(GroupUnits()) do
     local name = UnitExists(unit) and GH.GetMemberName(unit)
-    if name and UnitIsUnit(unit, "player") and not options.ShowSelf then name = nil end
+    if name and GH.IsTrue(UnitIsUnit, unit, "player") and not options.ShowSelf then name = nil end
     if name and not seen[name] then
       seen[name] = true
       entries[#entries + 1] = { name = name, unit = unit }

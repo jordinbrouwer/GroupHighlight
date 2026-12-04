@@ -245,28 +245,21 @@ GH.On("ADDON_LOADED", function(addonName)
   if GH.Highlight_Refresh then GH.Highlight_Refresh() end
 end)
 
-local function MigrateNames(options)
-  if options.NamesWithRealm then return end
-  local realm = GetNormalizedRealmName and GetNormalizedRealmName()
-  if not realm or realm == "" then return end
-  for _, list in ipairs({ options.MemberColors, options.MemberShapes }) do
-    local renamed = {}
-    for name, value in pairs(list) do
-      if not name:find("-", 1, true) then renamed[name] = value end
-    end
-    for name, value in pairs(renamed) do
-      list[name] = nil
-      local full = name .. "-" .. realm
-      if list[full] == nil then list[full] = value end
-    end
+local function MoveBareName(list, name, full)
+  if type(list) == "table" and list[name] ~= nil then
+    if list[full] == nil then list[full] = list[name] end
+    list[name] = nil
   end
-  options.NamesWithRealm = true
+end
+
+-- Names saved before realms were stored go to the first group member or self seen with that name, whatever their realm.
+GH.ClaimBareName = function(name, full)
+  local options = GetOptions()
+  if not options then return end
+  MoveBareName(options.MemberColors, name, full)
+  MoveBareName(options.MemberShapes, name, full)
 end
 
 GH.On("PLAYER_LOGIN", function()
-  local options = GetOptions()
-  if options then
-    MigrateNames(options)
-    NotifyChanged()
-  end
+  if GetOptions() then NotifyChanged() end
 end)

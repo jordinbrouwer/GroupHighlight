@@ -37,7 +37,7 @@ function UI.CreateShapeControls(parent, x, y, width, onChange)
     if key == "new" then
       local id = GH.NewDrawing(GH.FreeDrawingName(L("drawing_default_name")), 32)
       UseDrawing(id)
-      GH.OpenDrawWindow(id)
+      GH.OpenDrawWindow(id, true)
     elseif key:sub(1, #DRAWING_KEY) == DRAWING_KEY then
       UseDrawing(tonumber(key:sub(#DRAWING_KEY + 1)))
     else

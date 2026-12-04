@@ -354,7 +354,7 @@ local function Build()
     stroke, ui.pan = nil, nil
     GH.CloseColorPickerFor(window)
     if not state.accepted and state.id and state.snapshot and GH.GetDrawing(state.id) then
-      GH.SaveDrawing(state.id, state.snapshot)
+      if state.isNew then GH.DeleteDrawing(state.id) else GH.SaveDrawing(state.id, state.snapshot) end
     end
   end)
   tinsert(UISpecialFrames, WINDOW_NAME)
@@ -363,7 +363,7 @@ local function Build()
   window:Hide()
 end
 
-function GH.OpenDrawWindow(id)
+function GH.OpenDrawWindow(id, isNew)
   if not GH.GetDrawing(id) then return end
   if not window then Build() end
   GH.CloseColorPicker(true)
@@ -371,7 +371,7 @@ function GH.OpenDrawWindow(id)
     state.accepted = true
     window:Hide()
   end
-  state.accepted = false
+  state.accepted, state.isNew = false, isNew
   Select(id)
   Place()
   window:Show()

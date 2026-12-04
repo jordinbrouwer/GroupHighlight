@@ -152,6 +152,10 @@ local function SetupShowing(frame, updateScrollBar)
     C_Timer.After(0, function() UI.Relayout() updateScrollBar() end)
   end)
   frame:SetScript("OnHide", function()
+    if frame.sizing then
+      frame:StopMovingOrSizing()
+      frame.sizing = false
+    end
     GH.CloseDrawWindow()
     GH.CloseColorPicker()
     GH.CloseShapePicker()

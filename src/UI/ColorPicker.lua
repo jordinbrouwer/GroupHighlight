@@ -96,8 +96,9 @@ local function CreateField(parent, y)
     if not left then return end
     local scale = frame:GetEffectiveScale()
     local cursorX, cursorY = GetCursorPosition()
-    state.s = Clamp01((cursorX / scale - left) / width)
-    state.v = 1 - Clamp01((top - cursorY / scale) / height)
+    local s, v = Clamp01((cursorX / scale - left) / width), 1 - Clamp01((top - cursorY / scale) / height)
+    if s == state.s and v == state.v then return end
+    state.s, state.v = s, v
     UpdateControls()
     Apply()
   end
@@ -287,6 +288,7 @@ local function Build()
         GH.SetMemberColor(state.name)
       end
     end
+    state.name = nil
     GH.SetPreviewMember(nil)
   end)
   tinsert(UISpecialFrames, WINDOW_NAME)
