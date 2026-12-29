@@ -1,7 +1,12 @@
 # Changelog
 Written by the release pipeline from the commits; see `CONTRIBUTING.md`.
 
-## [Unreleased](https://github.com/jordinbrouwer/GroupHighlight/compare/1.6.2...master)
+## [Unreleased](https://github.com/jordinbrouwer/GroupHighlight/compare/1.6.3...master)
+
+## [1.6.3 (2026-12-29)](https://github.com/jordinbrouwer/GroupHighlight/releases/tag/1.6.3)
+
+### Fixed
+- Show names with a space in tooltips, and give their text the same room above and below. ([f1f368b](https://github.com/jordinbrouwer/GroupHighlight/commit/f1f368bbd0df59a01280af73e0d621f32aec446b))
 
 ## [1.6.2 (2026-12-29)](https://github.com/jordinbrouwer/GroupHighlight/releases/tag/1.6.2)
 
