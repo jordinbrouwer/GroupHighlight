@@ -93,12 +93,12 @@ local function CreateMemberRow()
     return GOLD_CODE .. L("tip_label_left") .. "|r " .. L("tip_member_left") .. "\n"
       .. GOLD_CODE .. L("tip_label_right") .. "|r " .. L("tip_member_right")
   end
-  UI.AddTooltip(row, Tip, function() return row.Name end)
-  UI.AddTooltip(row.Swatch, Tip, function() return row.Name end, row)
+  UI.AddTooltip(row, Tip, function() return row.Name and GH.ShowName(row.Name) end)
+  UI.AddTooltip(row.Swatch, Tip, function() return row.Name and GH.ShowName(row.Name) end, row)
   UI.AddTooltip(row.Shape, function()
     return GOLD_CODE .. L("tip_label_left") .. "|r " .. L("tip_shape_left") .. "\n"
       .. GOLD_CODE .. L("tip_label_right") .. "|r " .. L("tip_shape_right")
-  end, function() return row.Name end, row)
+  end, function() return row.Name and GH.ShowName(row.Name) end, row)
   UI.ApplyOutline(row)
   return row
 end
