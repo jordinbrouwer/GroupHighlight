@@ -1,7 +1,12 @@
 # Changelog
 Written by the release pipeline from the commits; see `CONTRIBUTING.md`.
 
-## [Unreleased](https://github.com/jordinbrouwer/GroupHighlight/compare/1.6.1...master)
+## [Unreleased](https://github.com/jordinbrouwer/GroupHighlight/compare/1.6.2...master)
+
+## [1.6.2 (2026-12-29)](https://github.com/jordinbrouwer/GroupHighlight/releases/tag/1.6.2)
+
+### Fixed
+- Make the logo sharper in the addon list and the window. ([d12d5f2](https://github.com/jordinbrouwer/GroupHighlight/commit/d12d5f29c9332403998c3b6f4128a4dfcdef5d72))
 
 ## [1.6.1 (2026-12-04)](https://github.com/jordinbrouwer/GroupHighlight/releases/tag/1.6.1)
 
