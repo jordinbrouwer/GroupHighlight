@@ -10,7 +10,7 @@ Put an arrow above your party and raid members so you can find them in a crowd. 
 
 ### Editor
 
-<img src="docs/images/1-editor.png" alt="Editor: a header band with the logo, a bar with Enabled and who gets an arrow, and boxes for the look, a preview and the members, with the amber warning at the bottom." width="320">
+<p><img src="docs/images/1-editor.png" alt="The editor: a bar with Enabled and who gets an arrow, and the boxes Look, Preview and Members, with one player who has a pink star" width="545"></p>
 
 - `/gh` or `/grouphighlight`: open the editor. Type it again (or press Esc) to close it.
 - Drag the header band (with the logo and the name) to move the window. Everything you change shows up in the game world immediately, and the position of the window is kept.
@@ -30,7 +30,7 @@ Put an arrow above your party and raid members so you can find them in a crowd. 
 
 ### Look
 
-<img src="docs/images/2-look.png" alt="Look: the shape dropdown open, with the shapes, My drawings with rename, copy and delete icons, and + New drawing." width="320">
+<p><img src="docs/images/2-look.gif" alt="Choosing Star in the shape dropdown and making it bigger with the Shape size slider, while the preview changes" width="545"></p>
 
 - Pick a shape from the dropdown: a triangle, one, two or three chevrons (with or without fading out), a diamond, a circle, a star, a map pin, a shield, a sword or a plus. The triangle, diamond, circle, star, shield, sword and plus can be filled or an outline (an outline circle is a ring); the pin is solid or has a round hole.
 - Or pick one of **My drawings**, under the shapes in the same dropdown, to use a picture of your own; **Draw** beside the dropdown opens the Draw window on it. A player with their own look in the shape picker can get their own drawing.
@@ -38,8 +38,6 @@ Put an arrow above your party and raid members so you can find them in a crowd. 
 - **Shape size** and **Lift above name** set how big the shape is and how high it sits. The preview shows the result.
 
 ### Members
-
-<img src="docs/images/3-members.png" alt="Members: a table with a name, a shape and a colour swatch per group member." width="320">
 
 - Arrows use the class colour by default.
 - The table lists the players who get an arrow: your party (in a raid your own group), with Raid everyone in the raid, and with Nobody only yourself. You are in it only when **Me** is on. With more than five names it scrolls.
@@ -49,7 +47,7 @@ Put an arrow above your party and raid members so you can find them in a crowd. 
 
 ### Colour picker
 
-<img src="docs/images/4-colour-picker.png" alt="Colour picker: the hex code and the colour at the top, a colour field, a hue bar, presets, and Cancel and Okay." width="320">
+<p><img src="docs/images/3-colour.gif" alt="Clicking the colour of a player and choosing pink in the colour picker next to the editor" width="746"></p>
 
 - The picker is fixed to the editor, next to it at the height of the Members table, and moves with it.
 - It has a colour field, a hue bar and a preset for every class. The hex code and the new colour (on the far right) are in its title bar; type six hex digits in the hex field, for example FF8800. The result shows in the game immediately.
@@ -64,7 +62,7 @@ Put an arrow above your party and raid members so you can find them in a crowd. 
 
 ### Draw window
 
-<img src="docs/images/5-draw.png" alt="Draw window: the pixel sizes, the grid with the Target drawing, the colours of the drawing, and Cancel and Okay." width="320">
+<p><img src="docs/images/4-draw.gif" alt="Drawing a heart in the Draw window, on a grid of 16 by 16 pixels" width="294"></p>
 
 - Opens next to the editor (next to the shape picker when that is open) with **Draw** beside the dropdown in Look or in the shape picker. It is only the board for that drawing; its name is in the title.
 - Left-drag draws, right-drag erases. The mouse wheel zooms in and out (up to 8×) on the spot under the mouse; middle-drag moves the zoomed drawing.
